@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.Google;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using ValousWorld.Web.Data;
@@ -244,9 +245,16 @@ public class AuthController : Controller
     [HttpPost]
     public async Task<IActionResult> Logout()
     {
+        // 1. Main auth cookie clear
         await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+
+        // 2. Temp external cookie clear (Google profile-complete flow ke liye)
+        await HttpContext.SignOutAsync("ExternalTemp");
+
+        // 3. JWT cookies clear (agar use ho rahe hain)
         Response.Cookies.Delete("access_token");
         Response.Cookies.Delete("refresh_token");
+
         return RedirectToAction("Login", "Auth");
     }
 
@@ -295,4 +303,168 @@ public class AuthController : Controller
         await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme,
             new ClaimsPrincipal(identity));
     }
+
+    // ============================================================
+// GOOGLE OAUTH — Step 1
+// ============================================================
+[HttpGet]
+public IActionResult GoogleLogin(string? returnUrl = null)
+{
+    var redirectUrl = Url.Action(nameof(GoogleCallback), "Auth", new { returnUrl });
+    var properties = new AuthenticationProperties { RedirectUri = redirectUrl };
+    return Challenge(properties, GoogleDefaults.AuthenticationScheme);
+}
+
+// ============================================================
+// GOOGLE OAUTH — Step 2 (callback)
+// ============================================================
+
+[HttpGet]
+public async Task<IActionResult> CompleteProfile()
+{
+    var result = await HttpContext.AuthenticateAsync("ExternalTemp");
+    if (!result.Succeeded || result.Principal == null)
+        return RedirectToAction(nameof(Login));
+
+    var email = result.Principal.FindFirstValue(ClaimTypes.Email);
+    var name  = result.Principal.FindFirstValue(ClaimTypes.Name);
+
+    if (string.IsNullOrWhiteSpace(email))
+        return RedirectToAction(nameof(Login));
+
+    return View(new CompleteProfileViewModel
+    {
+        Email    = email,
+        FullName = name ?? email.Split('@')[0]
+    });
+}
+
+[HttpPost]
+[ValidateAntiForgeryToken]
+public async Task<IActionResult> CompleteProfile(CompleteProfileViewModel model)
+{
+    var result = await HttpContext.AuthenticateAsync("ExternalTemp");
+    if (!result.Succeeded || result.Principal == null)
+        return RedirectToAction(nameof(Login));
+
+    var email = result.Principal.FindFirstValue(ClaimTypes.Email);
+    if (string.IsNullOrWhiteSpace(email))
+        return RedirectToAction(nameof(Login));
+
+    if (!ModelState.IsValid)
+        return View(model);
+
+    // Duplicate checks (email temp cookie se aa raha hai, override mat karo)
+    if (await _db.Users.AnyAsync(u => u.Phone == model.Phone))
+    {
+        ModelState.AddModelError(nameof(model.Phone), "Phone already registered.");
+        return View(model);
+    }
+    if (await _db.Users.AnyAsync(u => u.Email == model.Email && u.Email != email))
+    {
+        ModelState.AddModelError(nameof(model.Email), "Email already registered.");
+        return View(model);
+    }
+
+    var userRole = await _db.Roles.FirstAsync(r => r.RoleName == "User");
+
+    var user = new User
+    {
+        FullName = model.FullName,
+        Email    = email,                 // Google email hi rakho (safe)
+        Phone    = model.Phone,
+        Password = model.Password,        // ab password set hai
+        RoleId   = userRole.RoleId,
+        IsActive = true
+    };
+
+    _db.Users.Add(user);
+    await _db.SaveChangesAsync();
+
+    user = await _db.Users.Include(u => u.Role)
+        .FirstAsync(u => u.UserId == user.UserId);
+
+    await SignInUserAsync(user);                         // ab main cookie
+    await HttpContext.SignOutAsync("ExternalTemp");      // temp cookie clear
+
+    TempData["Success"] = "Account ready! Welcome.";
+    return RedirectToAction("Index", "Home");
+}
+
+
+[HttpGet]
+public async Task<IActionResult> GoogleCallback(string? returnUrl = null)
+{
+    // Ab Google ki jagah temp cookie se authenticate karo
+    var result = await HttpContext.AuthenticateAsync("ExternalTemp");
+    if (!result.Succeeded || result.Principal == null)
+    {
+        TempData["Error"] = "Google login failed. Please try again.";
+        return RedirectToAction(nameof(Login));
+    }
+
+    var email = result.Principal.FindFirstValue(ClaimTypes.Email);
+    var name  = result.Principal.FindFirstValue(ClaimTypes.Name);
+
+    if (string.IsNullOrWhiteSpace(email))
+    {
+        TempData["Error"] = "Google did not return an email address.";
+        await HttpContext.SignOutAsync("ExternalTemp");
+        return RedirectToAction(nameof(Login));
+    }
+
+    var user = await _db.Users.Include(u => u.Role)
+        .FirstOrDefaultAsync(u => u.Email == email);
+
+    // ---------- NAYA USER ----------
+    if (user == null)
+    {
+        // Temp cookie me identity rakho, profile page pe bhejo
+        var tempClaims = new List<Claim>
+        {
+            new(ClaimTypes.Email, email),
+            new(ClaimTypes.Name, string.IsNullOrWhiteSpace(name) ? email.Split('@')[0] : name)
+        };
+        var tempIdentity = new ClaimsIdentity(tempClaims, "ExternalTemp");
+        await HttpContext.SignInAsync("ExternalTemp", new ClaimsPrincipal(tempIdentity));
+
+        // Main app cookie abhi mat do — profile complete hone ke baad milegi
+        return RedirectToAction(nameof(CompleteProfile));
+    }
+
+    // ---------- EXISTING USER ----------
+    if (!user.IsActive)
+    {
+        TempData["Error"] = "Your account is inactive.";
+        await HttpContext.SignOutAsync("ExternalTemp");
+        return RedirectToAction(nameof(Login));
+    }
+
+    // Agar existing user ka password null hai (pehle Google se bana tha,
+    // profile complete nahi hui) — usko bhi profile pe bhejo
+    if (string.IsNullOrWhiteSpace(user.Password))
+    {
+        var tempClaims = new List<Claim>
+        {
+            new(ClaimTypes.Email, email),
+            new(ClaimTypes.Name, user.FullName ?? email.Split('@')[0]),
+            new(ClaimTypes.NameIdentifier, user.UserId.ToString())
+        };
+        var tempIdentity = new ClaimsIdentity(tempClaims, "ExternalTemp");
+        await HttpContext.SignInAsync("ExternalTemp", new ClaimsPrincipal(tempIdentity));
+        return RedirectToAction(nameof(CompleteProfile));
+    }
+
+    // Sab theek — login karo
+    await SignInUserAsync(user);
+    await HttpContext.SignOutAsync("ExternalTemp");   // temp cookie clear
+
+    if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
+        return Redirect(returnUrl);
+
+    return user.Role!.RoleName == "Admin"
+        ? RedirectToAction("Dashboard", "Admin")
+        : RedirectToAction("Index", "Home");
+}
+
 }

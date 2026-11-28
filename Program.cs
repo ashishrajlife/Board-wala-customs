@@ -1,11 +1,12 @@
 using System.Text;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.Google;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using MySql.EntityFrameworkCore.Extensions;
 using ValousWorld.Web.Data;
 using ValousWorld.Web.Helpers;
-using MySql.EntityFrameworkCore.Extensions;
 using ValousWorld.Web.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -16,10 +17,9 @@ builder.Services.Configure<ValousWorld.Web.Helpers.IntegrationSettings>(
 // Read integrations config
 var integrations = builder.Configuration.GetSection("Integrations").Get<ValousWorld.Web.Helpers.IntegrationSettings>() ?? new();
 
-// DB
 // DB (MySQL)
 var connStr = builder.Configuration.GetConnectionString("DefaultConnection")!;
-builder.Services.AddDbContext<AppDbContext>(opt => opt.UseMySQL(builder.Configuration.GetConnectionString("DefaultConnection")));
+builder.Services.AddDbContext<AppDbContext>(opt => opt.UseMySQL(connStr));
 
 // JWT settings
 builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection("Jwt"));
@@ -35,7 +35,21 @@ builder.Services.AddResponseCompression(options =>
     options.EnableForHttps = true;
 });
 
-// Auth: both Cookie (for MVC) and JWT (for API)
+// ============================================================
+// AUTH: Cookie (MVC) + JWT (API) + Google (OAuth)
+// ============================================================
+// Read Google values BEFORE building auth so we fail fast if missing
+var googleClientId     = builder.Configuration["Authentication:Google:ClientId"];
+var googleClientSecret = builder.Configuration["Authentication:Google:ClientSecret"];
+
+if (string.IsNullOrWhiteSpace(googleClientId))
+    throw new InvalidOperationException(
+        "Authentication:Google:ClientId is missing. Check appsettings.json (and ensure it's copied to output).");
+
+if (string.IsNullOrWhiteSpace(googleClientSecret))
+    throw new InvalidOperationException(
+        "Authentication:Google:ClientSecret is missing. Check appsettings.json (and ensure it's copied to output).");
+
 builder.Services.AddAuthentication(options =>
 {
     options.DefaultScheme = CookieAuthenticationDefaults.AuthenticationScheme;
@@ -46,6 +60,12 @@ builder.Services.AddAuthentication(options =>
     opt.LoginPath = "/Auth/Login";
     opt.AccessDeniedPath = "/Auth/Login";
     opt.ExpireTimeSpan = TimeSpan.FromHours(1);
+})
+.AddCookie("ExternalTemp", opt =>
+{
+    opt.Cookie.Name = ".AspNet.External.Temp";
+    opt.ExpireTimeSpan = TimeSpan.FromMinutes(15);
+    opt.SlidingExpiration = false;
 })
 .AddJwtBearer(JwtBearerDefaults.AuthenticationScheme, opt =>
 {
@@ -59,6 +79,14 @@ builder.Services.AddAuthentication(options =>
         ValidAudience = jwtSettings.Audience,
         IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings.Key))
     };
+})
+.AddGoogle(GoogleDefaults.AuthenticationScheme, opt =>
+{
+    opt.ClientId     = googleClientId;
+    opt.ClientSecret = googleClientSecret;
+    opt.CallbackPath = "/signin-google";
+    opt.SaveTokens   = true;
+    opt.SignInScheme = "ExternalTemp";   // <-- YEH ADD KARO
 });
 
 // Razorpay

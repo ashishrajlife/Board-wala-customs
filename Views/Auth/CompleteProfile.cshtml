@@ -1,0 +1,36 @@
+@model ValousWorld.Web.Models.ViewModels.CompleteProfileViewModel
+@{ ViewData["Title"] = "Complete your profile"; }
+
+<div class="auth-card">
+    <h2>Complete your profile</h2>
+    <p class="muted">Google se aaye ho — bas ek step aur. Phone aur password daalo, phir email/password se bhi login kar sakte ho.</p>
+
+    <form asp-action="CompleteProfile" method="post">
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+        <label>Full Name *</label>
+        <input asp-for="FullName" required />
+        <span asp-validation-for="FullName" class="text-danger"></span>
+
+        <label>Email (Google)</label>
+        <input asp-for="Email" readonly />
+        <span asp-validation-for="Email" class="text-danger"></span>
+
+        <label>Phone *</label>
+        <input asp-for="Phone" type="tel" maxlength="10" required />
+        <span asp-validation-for="Phone" class="text-danger"></span>
+
+        <label>Password *</label>
+        <input asp-for="Password" type="password" required />
+        <span asp-validation-for="Password" class="text-danger"></span>
+
+        <label>Confirm Password *</label>
+        <input asp-for="ConfirmPassword" type="password" required />
+        <span asp-validation-for="ConfirmPassword" class="text-danger"></span>
+
+        <button type="submit" class="btn-primary" style="width:100%; margin-top:20px; padding:14px;">
+            FINISH & LOGIN
+        </button>
+    </form>
+</div>
