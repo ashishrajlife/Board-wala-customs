@@ -49,7 +49,7 @@ namespace ValousWorld.Web.Controllers
             return View(model);
         }
 
-        [HttpPost("Banner")]
+               [HttpPost("Banner")]
         [HttpPost("Banner/{id:int}")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Banner(HomeBanner model, IFormFile? DesktopFile, IFormFile? MobileFile, bool RemoveMobile = false)
@@ -61,7 +61,7 @@ namespace ValousWorld.Web.Controllers
             var existing = isCreate ? null : await _db.HomeBanners.FindAsync(model.HomeBannerId);
 
             if (isCreate && DesktopFile == null)
-                ModelState.AddModelError("DesktopFile", "Desktop image is required on create.");
+                ModelState.AddModelError("DesktopFile", "File is required on create.");
 
             var validPlacements = new[] { "Hero", "Tiles", "Banner2", "Banner3" };
             if (!validPlacements.Contains(model.Placement))
@@ -75,20 +75,36 @@ namespace ValousWorld.Web.Controllers
                 return View(model);
             }
 
-            // Save new desktop
+            // --- DESKTOP MEDIA (IMAGE OR VIDEO) ---
             if (DesktopFile != null)
             {
-                var newPath = await _files.SaveImageAsync(DesktopFile, "banners");
+                var ext = Path.GetExtension(DesktopFile.FileName).ToLowerInvariant();
+                bool isVideo = (ext == ".mp4" || ext == ".webm");
+
+                string newPath;
+                if (isVideo)
+                {
+                    newPath = await _files.SaveVideoAsync(DesktopFile, "banners");
+                    model.MediaType = "video";
+                }
+                else
+                {
+                    newPath = await _files.SaveImageAsync(DesktopFile, "banners");
+                    model.MediaType = "image";
+                }
+
                 if (existing != null && !string.IsNullOrEmpty(existing.DesktopImage))
                     _files.DeleteImage(existing.DesktopImage);
+
                 model.DesktopImage = newPath;
             }
             else if (existing != null)
             {
                 model.DesktopImage = existing.DesktopImage;
+                model.MediaType = existing.MediaType; // keep previous type
             }
 
-            // Mobile: replace / remove / keep
+            // Mobile: (sirf image support karte hain)
             if (RemoveMobile && existing != null && !string.IsNullOrEmpty(existing.MobileImage))
             {
                 _files.DeleteImage(existing.MobileImage);
@@ -116,6 +132,7 @@ namespace ValousWorld.Web.Controllers
                 existing!.Placement = model.Placement;
                 existing.DesktopImage = model.DesktopImage;
                 existing.MobileImage = model.MobileImage;
+                existing.MediaType = model.MediaType;
                 existing.Subtitle = model.Subtitle;
                 existing.Title = model.Title;
                 existing.ButtonText = model.ButtonText;

@@ -4,7 +4,7 @@
     var isEdit = Model.HomeBannerId != 0;
 }
 <div class="container admin-page" style="max-width:760px;">
-    <div class="admin-dashboard-header">
+    <div class="admin-dashboard-header" style="margin-bottom: 5%;">
         <h1>@ViewData["Title"]</h1>
         <a href="/Admin/HomeContent" class="btn-back-website">← BACK</a>
     </div>
@@ -34,9 +34,9 @@
                 DESKTOP IMAGE @(isEdit ? "(leave empty to keep current)" : "*")
             </label>
             <p style="font-size:11px;color:#666;margin:0 0 6px;">
-                Hero/Banner2/Banner3 → 1501×624 (Landscape). Tiles → 674×842 (Portrait).
+                Hero/Banner2/Banner3 → Image (1501×624) ya Video (MP4/WebM). Tiles → Image (674×842).
             </p>
-            <input type="file" name="DesktopFile" accept="image/*" />
+           <input type="file" name="DesktopFile" accept="image/*,video/mp4,video/webm" />
             @if (isEdit && !string.IsNullOrEmpty(Model.DesktopImage))
             {
                 <div style="margin-top:8px;">

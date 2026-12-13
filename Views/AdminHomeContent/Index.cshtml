@@ -4,19 +4,12 @@
     var banners  = (List<HomeBanner>)ViewBag.Banners;
     var sections = (List<HomeSection>)ViewBag.Sections;
 }
-<div class="container admin-page">
+<div class="container admin-page" style="margin-top:8%;">
 
     <div class="admin-dashboard-header">
         <h1>HOME PAGE CONTENT</h1>
         <a href="/Admin/Dashboard" class="btn-back-website">← BACK</a>
     </div>
-
-    @if (TempData["Success"] != null)
-    {
-        <div style="background:#e6ffe6;border:1px solid #4caf50;padding:10px 14px;margin-bottom:16px;font-size:13px;">
-            @TempData["Success"]
-        </div>
-    }
 
     <h2 style="font-size:16px;font-weight:900;letter-spacing:1.5px;margin:18px 0 10px;">BANNERS</h2>
     <a href="/Admin/HomeContent/Banner" class="btn-outline" style="margin-bottom:14px;display:inline-block;">+ Add Banner</a>

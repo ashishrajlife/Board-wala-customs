@@ -12,8 +12,25 @@
     var hasAnyData = Model.Banners.Count > 0 || Model.Sections.Count > 0;
 }
 
+@* HELPER TO RENDER MEDIA (Image or Video) *@
+@{
+    Func<ValousWorld.Web.Models.Entities.HomeBanner, string, Microsoft.AspNetCore.Html.IHtmlContent> RenderMedia = (b, loadMode) =>
+    {
+        if (b.MediaType == "video")
+        {
+            var html = $"<video src=\"{b.DesktopImage}\" autoplay loop muted playsinline loading=\"{loadMode}\"></video>";
+            return new Microsoft.AspNetCore.Html.HtmlString(html);
+        }
+        else
+        {
+            var html = $"<img src=\"{b.DesktopImage}\" alt=\"{System.Net.WebUtility.HtmlEncode(b.Title ?? "Banner")}\" loading=\"{loadMode}\" />";
+            return new Microsoft.AspNetCore.Html.HtmlString(html);
+        }
+    };
+}
+
 @* ============================================================
-   HERO SLIDER (Top Main Banner)
+   HERO SLIDER
    ============================================================ *@
 @if (heroes.Count > 0)
 {
@@ -22,17 +39,17 @@
             @for (int i = 0; i < heroes.Count; i++)
             {
                 var h = heroes[i];
-                <div class="hc-slide">
+                <div class="hc-slide @(i == 0 ? "is-active" : "")">
                     @if (!string.IsNullOrEmpty(h.LinkUrl))
                     {
                         <a href="@h.LinkUrl" class="hc-slide-link">
-                            <img src="@h.DesktopImage" alt="@(h.Title ?? "Hero Banner")" loading="@(i == 0 ? "eager" : "lazy")" />
+                            @RenderMedia(h, i == 0 ? "eager" : "lazy")
                             @RenderOverlay(h)
                         </a>
                     }
                     else
                     {
-                        <img src="@h.DesktopImage" alt="@(h.Title ?? "Hero Banner")" loading="@(i == 0 ? "eager" : "lazy")" />
+                        @RenderMedia(h, i == 0 ? "eager" : "lazy")
                         @RenderOverlay(h)
                     }
                 </div>
@@ -48,7 +65,7 @@
 }
 
 @* ============================================================
-   TILES (2 per row, wrap naturally)
+   TILES (2 per row)
    ============================================================ *@
 @if (tiles.Count > 0)
 {
@@ -59,7 +76,7 @@
                 @if (!string.IsNullOrEmpty(t.LinkUrl))
                 {
                     <a href="@t.LinkUrl" class="hc-tile-link">
-                        <img src="@t.DesktopImage" alt="@(t.Title ?? "Shop Tile")" loading="lazy" />
+                        @RenderMedia(t, "lazy")
                         @if (!string.IsNullOrEmpty(t.Title) || !string.IsNullOrEmpty(t.ButtonText))
                         {
                             <div class="hc-tile-overlay">
@@ -73,7 +90,7 @@
                 else
                 {
                     <div class="hc-tile-link">
-                        <img src="@t.DesktopImage" alt="@(t.Title ?? "Shop Tile")" loading="lazy" />
+                        @RenderMedia(t, "lazy")
                     </div>
                 }
             </div>
@@ -88,19 +105,20 @@
 {
     <section class="hc-hero" data-hc-slider>
         <div class="hc-slider-track">
-            @foreach (var h in banner2)
+            @for (int i = 0; i < banner2.Count; i++)
             {
-                <div class="hc-slide">
+                var h = banner2[i];
+                <div class="hc-slide @(i == 0 ? "is-active" : "")">
                     @if (!string.IsNullOrEmpty(h.LinkUrl))
                     {
                         <a href="@h.LinkUrl" class="hc-slide-link">
-                            <img src="@h.DesktopImage" alt="@(h.Title ?? "Banner")" loading="lazy" />
+                            @RenderMedia(h, "lazy")
                             @RenderOverlay(h)
                         </a>
                     }
                     else
                     {
-                        <img src="@h.DesktopImage" alt="@(h.Title ?? "Banner")" loading="lazy" />
+                        @RenderMedia(h, "lazy")
                         @RenderOverlay(h)
                     }
                 </div>
@@ -142,8 +160,7 @@
                     var isLowStock   = !isOutOfStock && p.Stock <= 10;
 
                     <div class="hc-prod-item">
-                        <div class="product-card @(isOutOfStock ? "is-unavailable" : "")"
-                             data-href="@(isOutOfStock ? "" : "/product/" + p.ProductId)">
+                        <div class="product-card @(isOutOfStock ? "is-unavailable" : "")" data-href="@(isOutOfStock ? "" : "/product/" + p.ProductId)">
                             <div class="product-image">
                                 @if (isOutOfStock)
                                 {
@@ -197,19 +214,20 @@
 {
     <section class="hc-hero hc-hero-bottom" data-hc-slider>
         <div class="hc-slider-track">
-            @foreach (var h in banner3)
+            @for (int i = 0; i < banner3.Count; i++)
             {
-                <div class="hc-slide">
+                var h = banner3[i];
+                <div class="hc-slide @(i == 0 ? "is-active" : "")">
                     @if (!string.IsNullOrEmpty(h.LinkUrl))
                     {
                         <a href="@h.LinkUrl" class="hc-slide-link">
-                            <img src="@h.DesktopImage" alt="@(h.Title ?? "Banner")" loading="lazy" />
+                            @RenderMedia(h, "lazy")
                             @RenderOverlay(h)
                         </a>
                     }
                     else
                     {
-                        <img src="@h.DesktopImage" alt="@(h.Title ?? "Banner")" loading="lazy" />
+                        @RenderMedia(h, "lazy")
                         @RenderOverlay(h)
                     }
                 </div>
@@ -252,29 +270,27 @@
     .hc-hero { position: relative; width: 100%; overflow: hidden; background: #f3f1ec; }
     .hc-hero-bottom { margin-top: 44px; }
 
-    .hc-slider-track {
-        display: flex; overflow-x: auto; scroll-snap-type: x mandatory;
-        scroll-behavior: smooth; -ms-overflow-style: none; scrollbar-width: none; touch-action: pan-x pan-y;
+    /* Slider Track - Fade effect */
+    .hc-slider-track { position: relative; width: 100%; overflow: hidden; }
+    
+    .hc-slide { 
+        position: absolute; top: 0; left: 0; width: 100%; opacity: 0; 
+        transition: opacity 0.8s ease-in-out, transform 0.8s ease-in-out;
+        transform: scale(1.02); z-index: 1;
     }
-    .hc-slider-track::-webkit-scrollbar { display: none; }
+    .hc-slide.is-active { 
+        position: relative; opacity: 1; z-index: 2; transform: scale(1);
+    }
 
-    .hc-slide { position: relative; flex: 0 0 100%; scroll-snap-align: start; }
     .hc-slide-link { display: block; position: relative; }
 
-    /* 
-      YEH HAI MAIN MAGIC:
-      Chahe admin 500x500 ka image daale ya 4000x2000 ka, ye box hamesha 
-      1501:624 ratio ka rahega aur image usme center se perfectly fit (cover) hogi.
-    */
-    .hc-slide img {
-        display: block;
-        width: 100%;
-        aspect-ratio: 1501 / 624;
-        object-fit: cover;
+    .hc-slide img, .hc-slide video {
+        display: block; width: 100%; aspect-ratio: 1501 / 624; object-fit: cover;
+        pointer-events: none;
     }
 
     @@media (max-width: 700px) {
-        .hc-slide img { aspect-ratio: 4 / 5; }
+        .hc-slide img, .hc-slide video { aspect-ratio: 4 / 5; }
     }
 
     /* Overlay text */
@@ -295,7 +311,7 @@
         .hc-slide-sub     { font-size: 11px; }
     }
 
-    /* Arrows & Dots */
+    /* Arrows */
     .hc-arrow {
         position: absolute; top: 50%; transform: translateY(-50%);
         width: 44px; height: 44px; border: none; background: rgba(255,255,255,0.85); color: #111;
@@ -305,24 +321,31 @@
     .hc-arrow-prev { left: 16px; }
     .hc-arrow-next { right: 16px; }
     .hc-arrow:hover { background: #fff; }
-    @@media (max-width: 700px) { .hc-arrow { display: none; } }
+    
+    /* Mobile pe bhi arrows dikhenge */
+    @@media (max-width: 700px) { 
+        .hc-arrow { width: 36px; height: 36px; font-size: 20px; }
+        .hc-arrow-prev { left: 8px; }
+        .hc-arrow-next { right: 8px; }
+    }
 
+    /* Dots */
     .hc-dots {
-        position: absolute; left: 0; right: 0; bottom: 14px;
-        display: flex; justify-content: center; gap: 8px; z-index: 5;
+        position: absolute; left: 0; right: 0; bottom: 20px;
+        display: flex; justify-content: center; gap: 10px; z-index: 5;
     }
     .hc-dots button {
-        width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,0.55);
-        border: none; cursor: pointer; padding: 0; transition: background 0.2s;
+        width: 10px; height: 10px; border-radius: 50%; background: rgba(255,255,255,0.5);
+        border: 1px solid rgba(0,0,0,0.2); cursor: pointer; padding: 0; transition: all 0.2s;
     }
-    .hc-dots button.is-active { background: #fff; }
-    @@media (max-width: 700px) { .hc-dots { display: none; } }
+    .hc-dots button.is-active { background: #fff; transform: scale(1.2); border-color: transparent; }
+    @@media (max-width: 700px) { .hc-dots { bottom: 14px; gap: 8px; } }
 
     /* ---------- TILES ---------- */
     .hc-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
     .hc-tile { position: relative; overflow: hidden; }
     .hc-tile-link { display: block; position: relative; }
-    .hc-tile img { display: block; width: 100%; aspect-ratio: 674 / 842; object-fit: cover; }
+    .hc-tile img, .hc-tile video { display: block; width: 100%; aspect-ratio: 674 / 842; object-fit: cover; pointer-events: none; }
 
     .hc-tile-overlay {
         position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end;
@@ -385,7 +408,7 @@
         outline: 2px solid #111; outline-offset: 3px;
     }
     @@media (prefers-reduced-motion: reduce) {
-        .hc-slider-track, .hc-prod-track { scroll-behavior: auto; }
+        .hc-slide, .hc-prod-track { transition: none !important; scroll-behavior: auto; }
     }
 </style>
 
@@ -396,7 +419,7 @@
         document.querySelectorAll('[data-hc-slider]').forEach(function (slider) {
             var track = slider.querySelector('.hc-slider-track');
             if (!track) return;
-            var slides = track.children;
+            var slides = track.querySelectorAll('.hc-slide');
             var count = slides.length;
             if (count < 2) return;
 
@@ -428,7 +451,21 @@
 
             function go(i, restart) {
                 index = ((i % count) + count) % count;
-                track.scrollTo({ left: slides[index].offsetLeft, behavior: reduce ? 'auto' : 'smooth' });
+                for (var j = 0; j < count; j++) {
+                    var isCurrent = (j === index);
+                    slides[j].classList.toggle('is-active', isCurrent);
+                    
+                    // VIDEO FIX: Slide change hote hi naye video ko start karo, purane ko pause
+                    var video = slides[j].querySelector('video');
+                    if (video) {
+                        if (isCurrent) {
+                            video.currentTime = 0;
+                            video.play().catch(function(e){ console.log("Autoplay blocked"); });
+                        } else {
+                            video.pause();
+                        }
+                    }
+                }
                 setActiveDot();
                 if (restart) restartTimer();
             }
@@ -438,7 +475,7 @@
                 if (reduce) return;
                 timer = setInterval(function () {
                     if (!paused && !document.hidden) go(index + 1);
-                }, 5000);
+                }, 8000);
             }
 
             if (prev) prev.addEventListener('click', function () { go(index - 1, true); });
@@ -448,16 +485,6 @@
             slider.addEventListener('mouseleave', function () { paused = false; });
             slider.addEventListener('touchstart', function () { paused = true; }, { passive: true });
             slider.addEventListener('touchend',   function () { paused = false; }, { passive: true });
-
-            var scrollDebounce;
-            track.addEventListener('scroll', function () {
-                clearTimeout(scrollDebounce);
-                scrollDebounce = setTimeout(function () {
-                    var w = track.clientWidth;
-                    var i = Math.round(track.scrollLeft / w);
-                    if (i !== index && i >= 0 && i < count) { index = i; setActiveDot(); }
-                }, 80);
-            }, { passive: true });
 
             setActiveDot();
             restartTimer();
