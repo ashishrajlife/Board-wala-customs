@@ -4,156 +4,367 @@
     ViewData["Title"] = Model.HomeBannerId == 0 ? "Add Banner" : "Edit Banner";
     var isEdit = Model.HomeBannerId != 0;
     var categories = (List<Category>)ViewBag.Categories ?? new List<Category>();
+
+    bool hasCategoryLink = Model.CategoryId.HasValue;
+    bool hasCustomLink = !string.IsNullOrEmpty(Model.LinkUrl) && !hasCategoryLink;
 }
-<div class="container admin-page" style="max-width:760px;">
+
+<div class="container admin-page" style="max-width:820px;">
     <div class="admin-dashboard-header">
         <h1>@ViewData["Title"]</h1>
         <a href="/Admin/HomeContent" class="btn-back-website">← BACK</a>
     </div>
 
     <form method="post" enctype="multipart/form-data"
-          action="/Admin/HomeContent/Banner@(isEdit ? "/" + Model.HomeBannerId : "")">
+          action="/Admin/HomeContent/Banner@(isEdit ? "/" + Model.HomeBannerId : "")"
+          class="banner-form">
         @Html.AntiForgeryToken()
-        <div asp-validation-summary="All" style="color:#c00;font-size:13px;background:#fff0f0;border:1px solid #f5c2c2;padding:10px 14px;margin-bottom:16px;"></div>
-        
+        <div asp-validation-summary="All" class="form-alert"></div>
+
         <input type="hidden" asp-for="HomeBannerId" />
         <input type="hidden" asp-for="DesktopImage" />
         <input type="hidden" asp-for="MobileImage" />
 
-        <div style="margin-bottom:14px;">
-            <label style="display:block;font-size:12px;font-weight:700;margin-bottom:6px;">PLACEMENT *</label>
-            <select asp-for="Placement" style="width:100%;padding:10px;border:1.5px solid #333;">
-                <option value="Hero">Hero (Top Main Banner)</option>
-                <option value="Tiles">Tiles (Mid Side-by-Side)</option>
-                <option value="Banner2">Banner2 (Middle Wide)</option>
-                <option value="Banner3">Banner3 (Bottom Wide)</option>
+        <!-- ================= PLACEMENT ================= -->
+        <div class="form-group">
+            <label class="form-label">Placement <span class="req">*</span></label>
+            <select asp-for="Placement" class="form-control">
+                <option value="Hero">Hero — Top Main Banner</option>
+                <option value="Tiles">Tiles — Mid Side-by-Side</option>
+                <option value="Banner2">Banner2 — Middle Wide</option>
+                <option value="Banner3">Banner3 — Bottom Wide</option>
             </select>
-            <span asp-validation-for="Placement" style="color:#c00;font-size:12px;"></span>
+            <span asp-validation-for="Placement" class="form-error"></span>
         </div>
 
-        <div style="margin-bottom:14px;">
-            <label style="display:block;font-size:12px;font-weight:700;margin-bottom:6px;">
-                DESKTOP IMAGE @(isEdit ? "(leave empty to keep current)" : "*")
-            </label>
-            <p style="font-size:11px;color:#666;margin:0 0 6px;">
-                Hero/Banner2/Banner3 → 1501×624 (Landscape). Tiles → 674×842 (Portrait).
-            </p>
-            <input type="file" name="DesktopFile" accept="image/*" />
+        <!-- ================= DESKTOP FILE ================= -->
+        <div class="form-group">
+            <label class="form-label">Desktop File @(isEdit ? "(leave empty to keep current)" : "*")</label>
+            <p class="form-help">Hero/Banner2/Banner3 → 1501×624 (Landscape). Tiles → 674×842 (Portrait). Image ya Video dono chalega (MP4/WebM max 100MB).</p>
+            <input type="file" name="DesktopFile" accept="image/*,video/mp4,video/webm" class="form-control-file" />
+            <span asp-validation-for="DesktopImage" class="form-error"></span>
+
             @if (isEdit && !string.IsNullOrEmpty(Model.DesktopImage))
             {
-                <div style="margin-top:8px;">
-                    <img src="@Model.DesktopImage" alt="" style="max-height:80px;border:1px solid #ddd;" />
+                var isVideo = (Model.MediaType ?? "image") == "video";
+                <div class="preview-row">
+                    @if (isVideo)
+                    {
+                        <video src="@Model.DesktopImage" muted playsinline></video>
+                        <span class="badge">VIDEO</span>
+                    }
+                    else
+                    {
+                        <img src="@Model.DesktopImage" alt="" />
+                        <span class="badge">IMAGE</span>
+                    }
                 </div>
             }
         </div>
 
-        <div style="margin-bottom:14px;">
-            <label style="display:block;font-size:12px;font-weight:700;margin-bottom:6px;">MOBILE IMAGE (optional)</label>
-            <p style="font-size:11px;color:#666;margin:0 0 6px;">Only used by Hero/Banner2/Banner3 sliders.</p>
-            <input type="file" name="MobileFile" accept="image/*" />
+        <!-- ================= MOBILE FILE ================= -->
+        <div class="form-group">
+            <label class="form-label">Mobile File <span class="optional">(optional)</span></label>
+            <p class="form-help">Only used by Hero/Banner2/Banner3 sliders on mobile screens.</p>
+            <input type="file" name="MobileFile" accept="image/*" class="form-control-file" />
+
             @if (isEdit && !string.IsNullOrEmpty(Model.MobileImage))
             {
-                <div style="margin-top:8px;display:flex;align-items:center;gap:10px;">
-                    <img src="@Model.MobileImage" alt="" style="max-height:80px;border:1px solid #ddd;" />
-                    <label style="font-size:12px;">
-                        <input type="checkbox" name="RemoveMobile" value="true" /> Remove mobile image
+                <div class="preview-row">
+                    <img src="@Model.MobileImage" alt="" />
+                    <label class="remove-check">
+                        <input type="checkbox" name="RemoveMobile" value="true" /> Remove
                     </label>
                 </div>
             }
         </div>
 
-        <!-- ============================================ -->
-        <!-- LINK TARGET (Section jaisa pattern)          -->
-        <!-- ============================================ -->
-        <div style="margin-bottom:14px;">
-            <label style="display:block;font-size:12px;font-weight:700;margin-bottom:6px;">LINK TARGET</label>
+        <!-- ================= LINK TARGET (Category Dropdown) ================= -->
+        <div class="form-group">
+            <label class="form-label">Link Target</label>
 
-            <select id="linkTargetType" style="width:100%;padding:10px;border:1.5px solid #333;margin-bottom:8px;">
-                <option value="category">Category Page</option>
-                <option value="custom">Custom URL</option>
-                <option value="none">No Link</option>
+            <select id="linkTargetType" class="form-control" style="margin-bottom:10px;">
+                <option value="none"      selected="@(string.IsNullOrEmpty(Model.LinkUrl) && !Model.CategoryId.HasValue)">No Link</option>
+                <option value="category"  selected="@hasCategoryLink">Category Page</option>
+                <option value="custom"    selected="@hasCustomLink">Custom URL</option>
             </select>
 
-            <!-- Category dropdown -->
-            <div id="categorySelectWrap" style="display:none;">
-                <select asp-for="CategoryId" id="categorySelect"
-                        style="width:100%;padding:10px;border:1.5px solid #333;">
-                    <option value="">-- Select Category --</option>
+            <div id="categoryWrap" style="display:@(hasCategoryLink ? "block" : "none");">
+                <select asp-for="CategoryId" id="categorySelect" class="form-control">
+                    <option value="">— Select Category —</option>
                     @foreach (var cat in categories)
                     {
                         <option value="@cat.CategoryId">@cat.Name</option>
                     }
                 </select>
-                <span asp-validation-for="CategoryId" style="color:#c00;font-size:12px;"></span>
+                <span asp-validation-for="CategoryId" class="form-error"></span>
             </div>
 
-            <!-- Custom URL -->
-            <div id="customUrlWrap" style="display:none;">
-                <input asp-for="LinkUrl" id="customUrlInput" maxlength="300"
-                       placeholder="/shop, /category/5, https://..."
-                       style="width:100%;padding:10px;border:1.5px solid #333;" />
+            <div id="customWrap" style="display:@(hasCustomLink ? "block" : "none");">
+                <input asp-for="LinkUrl" id="customUrl" class="form-control"
+                       placeholder="/shop, https://example.com, etc." />
             </div>
-
-            <input type="hidden" id="hiddenLinkUrl" />
         </div>
 
-        <div style="margin-bottom:14px;">
-            <label style="display:block;font-size:12px;font-weight:700;margin-bottom:6px;">SUBTITLE (optional)</label>
-            <input asp-for="Subtitle" maxlength="100" style="width:100%;padding:10px;border:1.5px solid #333;" />
-        </div>
-        <div style="margin-bottom:14px;">
-            <label style="display:block;font-size:12px;font-weight:700;margin-bottom:6px;">TITLE (optional)</label>
-            <input asp-for="Title" maxlength="120" style="width:100%;padding:10px;border:1.5px solid #333;" />
-        </div>
-        <div style="margin-bottom:14px;">
-            <label style="display:block;font-size:12px;font-weight:700;margin-bottom:6px;">BUTTON TEXT (optional)</label>
-            <input asp-for="ButtonText" maxlength="40" style="width:100%;padding:10px;border:1.5px solid #333;" />
+        <!-- ================= TEXT CONTENT ================= -->
+        <div class="form-group">
+            <label class="form-label">Subtitle <span class="optional">(optional)</span></label>
+            <input asp-for="Subtitle" maxlength="100" class="form-control" placeholder="e.g. New Collection 2026" />
         </div>
 
-        <div style="display:flex;gap:20px;align-items:center;margin-bottom:16px;">
-            <label style="font-size:12px;font-weight:700;">
-                SORT ORDER
-                <input asp-for="SortOrder" type="number" style="width:100px;padding:8px;border:1.5px solid #333;margin-left:8px;" />
-            </label>
-            <label style="font-size:12px;font-weight:700;">
-                <input asp-for="IsActive" type="checkbox" /> ACTIVE
-            </label>
+        <div class="form-group">
+            <label class="form-label">Title <span class="optional">(optional)</span></label>
+            <input asp-for="Title" maxlength="120" class="form-control" placeholder="e.g. Winter Sale" />
         </div>
 
-        <button type="submit" style="background:#111;color:#fff;padding:12px 26px;border:none;font-weight:800;letter-spacing:1px;cursor:pointer;">
-            @(isEdit ? "UPDATE" : "CREATE")
-        </button>
+        <div class="form-group">
+            <label class="form-label">Button Text <span class="optional">(optional)</span></label>
+            <input asp-for="ButtonText" maxlength="40" class="form-control" placeholder="e.g. Shop Now" />
+        </div>
+
+        <!-- ================= SORT + ACTIVE ================= -->
+        <div class="form-row">
+            <div class="form-group" style="flex:1;">
+                <label class="form-label">Sort Order</label>
+                <input asp-for="SortOrder" type="number" class="form-control" />
+            </div>
+            <div class="form-group" style="flex:1;">
+                <label class="form-label">Status</label>
+                <label class="switch">
+                    <input asp-for="IsActive" type="checkbox" />
+                    <span class="slider"></span>
+                    <span class="switch-label">Active</span>
+                </label>
+            </div>
+        </div>
+
+        <!-- ================= ACTIONS ================= -->
+        <div class="form-actions">
+            <button type="submit" class="btn-submit">
+                @(isEdit ? "Update Banner" : "Create Banner")
+            </button>
+            <a href="/Admin/HomeContent" class="btn-cancel">Cancel</a>
+        </div>
     </form>
 </div>
+
+<style>
+    .banner-form {
+        background: #fff;
+        padding: 32px;
+        border: 1px solid #e5e5e5;
+        border-radius: 6px;
+        box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+    }
+    .form-alert {
+        color: #c00;
+        font-size: 13px;
+        background: #fff0f0;
+        border: 1px solid #f5c2c2;
+        padding: 12px 16px;
+        border-radius: 4px;
+        margin-bottom: 20px;
+    }
+    .form-alert:empty { display: none; }
+
+    .form-group { margin-bottom: 22px; }
+
+    .form-label {
+        display: block;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+        color: #111;
+        margin-bottom: 8px;
+    }
+    .form-label .req { color: #e63946; margin-left: 2px; }
+    .form-label .optional {
+        color: #888;
+        font-weight: 500;
+        text-transform: none;
+        letter-spacing: 0;
+        font-size: 11px;
+    }
+
+    .form-control,
+    .form-control-file {
+        width: 100%;
+        padding: 12px 14px;
+        border: 1.5px solid #e0e0e0;
+        border-radius: 4px;
+        font-size: 14px;
+        font-family: inherit;
+        outline: none;
+        transition: border-color 0.2s, box-shadow 0.2s;
+        background: #fff;
+    }
+    .form-control-file { padding: 10px; cursor: pointer; }
+    .form-control:focus,
+    .form-control-file:focus {
+        border-color: #111;
+        box-shadow: 0 0 0 3px rgba(0,0,0,0.05);
+    }
+    select.form-control {
+        cursor: pointer;
+        appearance: none;
+        background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23333' stroke-width='2'%3e%3cpolyline points='6 9 12 15 18 9'/%3e%3c/svg%3e");
+        background-repeat: no-repeat;
+        background-position: right 14px center;
+        padding-right: 40px;
+    }
+
+    .form-help {
+        font-size: 12px;
+        color: #666;
+        margin: 6px 0 10px;
+        line-height: 1.5;
+    }
+    .form-error {
+        display: block;
+        color: #c00;
+        font-size: 12px;
+        margin-top: 4px;
+    }
+
+    .form-row { display: flex; gap: 20px; }
+
+    /* Preview */
+    .preview-row {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-top: 10px;
+        padding: 10px;
+        background: #f9f9f9;
+        border: 1px solid #eaeaea;
+        border-radius: 4px;
+    }
+    .preview-row img,
+    .preview-row video {
+        width: 120px;
+        height: 70px;
+        object-fit: cover;
+        border-radius: 4px;
+        background: #000;
+    }
+    .preview-row .badge {
+        background: #111;
+        color: #fff;
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+        padding: 4px 8px;
+        border-radius: 3px;
+    }
+    .remove-check {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+        font-weight: 600;
+        color: #c00;
+        cursor: pointer;
+    }
+
+    /* Switch */
+    .switch {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        cursor: pointer;
+        user-select: none;
+    }
+    .switch input[type="checkbox"] { display: none; }
+    .switch .slider {
+        position: relative;
+        width: 44px;
+        height: 24px;
+        background: #ccc;
+        border-radius: 12px;
+        transition: background 0.2s;
+    }
+    .switch .slider::after {
+        content: "";
+        position: absolute;
+        top: 3px; left: 3px;
+        width: 18px; height: 18px;
+        background: #fff;
+        border-radius: 50%;
+        transition: transform 0.2s;
+    }
+    .switch input:checked + .slider { background: #111; }
+    .switch input:checked + .slider::after { transform: translateX(20px); }
+    .switch-label { font-size: 13px; font-weight: 600; color: #333; }
+
+    /* Actions */
+    .form-actions {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-top: 32px;
+        padding-top: 24px;
+        border-top: 1px solid #eaeaea;
+    }
+    .btn-submit {
+        background: #111;
+        color: #fff;
+        padding: 14px 32px;
+        border: none;
+        border-radius: 4px;
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: background 0.2s;
+    }
+    .btn-submit:hover { background: #333; }
+    .btn-cancel {
+        color: #666;
+        font-size: 13px;
+        font-weight: 600;
+        text-decoration: none;
+        padding: 14px 20px;
+    }
+    .btn-cancel:hover { color: #111; }
+
+    @@media (max-width: 600px) {
+        .banner-form { padding: 20px 16px; }
+        .form-row { flex-direction: column; gap: 0; }
+        .form-actions { flex-direction: column; align-items: stretch; }
+        .btn-submit { width: 100%; }
+        .btn-cancel { text-align: center; padding: 12px; }
+    }
+</style>
 
 <script>
     (function () {
         var typeSelect = document.getElementById('linkTargetType');
-        var catWrap    = document.getElementById('categorySelectWrap');
-        var customWrap = document.getElementById('customUrlWrap');
+        var catWrap    = document.getElementById('categoryWrap');
+        var customWrap = document.getElementById('customWrap');
         var catSelect  = document.getElementById('categorySelect');
-        var customInput = document.getElementById('customUrlInput');
+        var customInput = document.getElementById('customUrl');
 
-        // Determine initial state from model
-        var initialType = 'none';
-        @if (Model.CategoryId.HasValue)
-        {
-            <text>initialType = 'category';</text>
+        function toggle() {
+            var v = typeSelect.value;
+            catWrap.style.display    = v === 'category' ? 'block' : 'none';
+            customWrap.style.display = v === 'custom'   ? 'block' : 'none';
+
+            // Category link ya custom link disable kar do jab type change ho
+            if (v === 'category') {
+                if (customInput) customInput.value = '';
+                if (catSelect)   catSelect.disabled = false;
+            } else if (v === 'custom') {
+                if (catSelect) { catSelect.value = ''; catSelect.disabled = true; }
+                if (customInput) customInput.disabled = false;
+            } else {
+                if (customInput) { customInput.value = ''; customInput.disabled = true; }
+                if (catSelect)   { catSelect.value = ''; catSelect.disabled = true; }
+            }
         }
-        else if (!string.IsNullOrEmpty(Model.LinkUrl))
-        {
-            <text>initialType = 'custom';</text>
-        }
 
-        typeSelect.value = initialType;
-
-        function toggleWraps() {
-            var type = typeSelect.value;
-            catWrap.style.display    = type === 'category' ? 'block' : 'none';
-            customWrap.style.display = type === 'custom'   ? 'block' : 'none';
-        }
-
-        typeSelect.addEventListener('change', toggleWraps);
-        toggleWraps();
+        typeSelect.addEventListener('change', toggle);
+        toggle();
     })();
 </script>
