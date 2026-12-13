@@ -1,0 +1,14 @@
+@model ValousWorld.Web.Models.Entities.HomeBanner
+@{
+    var lazy = ViewData["EagerFirst"] as bool? == true ? "eager" : "lazy";
+    var alt  = Model.Title ?? "Promotion";
+}
+@if (!string.IsNullOrEmpty(Model.MobileImage))
+{
+    <img class="hc-desktop-only" src="@Model.DesktopImage" alt="@alt" loading="@lazy" />
+    <img class="hc-mobile-only"  src="@Model.MobileImage"  alt="@alt" loading="@lazy" />
+}
+else
+{
+    <img src="@Model.DesktopImage" alt="@alt" loading="@lazy" />
+}

@@ -21,6 +21,8 @@ public class AppDbContext : DbContext
     public DbSet<OtpLog> OtpLogs => Set<OtpLog>();
     public DbSet<WebhookEvent> WebhookEvents => Set<WebhookEvent>();
     public DbSet<Announcement> Announcements => Set<Announcement>();
+    public DbSet<HomeBanner> HomeBanners => Set<HomeBanner>();
+    public DbSet<HomeSection> HomeSections => Set<HomeSection>();
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Role>().HasIndex(r => r.RoleName).IsUnique();
@@ -157,5 +159,34 @@ public class AppDbContext : DbContext
             e.HasIndex(a => a.DisplayOrder);
             e.HasIndex(a => a.IsActive);
         });
+        modelBuilder.Entity<HomeBanner>(e =>
+{
+    e.ToTable("HomeBanners");
+    e.HasKey(x => x.HomeBannerId);
+    e.Property(x => x.Placement).HasMaxLength(20).IsRequired();
+    e.Property(x => x.DesktopImage).HasMaxLength(300).IsRequired();
+    e.Property(x => x.MobileImage).HasMaxLength(300);
+    e.Property(x => x.Subtitle).HasMaxLength(100);
+    e.Property(x => x.Title).HasMaxLength(120);
+    e.Property(x => x.ButtonText).HasMaxLength(40);
+    e.Property(x => x.LinkUrl).HasMaxLength(300);
+    e.Property(x => x.SortOrder).HasDefaultValue(0);
+    e.Property(x => x.IsActive).HasDefaultValue(true);
+    e.Property(x => x.CreatedAt).HasColumnType("datetime(6)");
+});
+
+modelBuilder.Entity<HomeSection>(e =>
+{
+    e.ToTable("HomeSections");
+    e.HasKey(x => x.HomeSectionId);
+    e.Property(x => x.Title).HasMaxLength(80).IsRequired();
+    e.Property(x => x.Subtitle).HasMaxLength(160);
+    e.Property(x => x.ButtonText).HasMaxLength(40);
+    e.Property(x => x.ButtonLink).HasMaxLength(300);
+    e.Property(x => x.SourceType).HasMaxLength(20).IsRequired();
+    e.Property(x => x.ItemCount).HasDefaultValue(10);
+    e.Property(x => x.SortOrder).HasDefaultValue(0);
+    e.Property(x => x.IsActive).HasDefaultValue(true);
+});
     }
 }

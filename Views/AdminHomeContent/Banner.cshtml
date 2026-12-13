@@ -1,0 +1,98 @@
+@model ValousWorld.Web.Models.Entities.HomeBanner
+@{
+    ViewData["Title"] = Model.HomeBannerId == 0 ? "Add Banner" : "Edit Banner";
+    var isEdit = Model.HomeBannerId != 0;
+}
+<div class="container admin-page" style="max-width:760px;">
+    <div class="admin-dashboard-header">
+        <h1>@ViewData["Title"]</h1>
+        <a href="/Admin/HomeContent" class="btn-back-website">← BACK</a>
+    </div>
+
+    <form method="post" enctype="multipart/form-data"
+          action="/Admin/HomeContent/Banner@(isEdit ? "/" + Model.HomeBannerId : "")">
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="All" style="color:#c00;font-size:13px;background:#fff0f0;border:1px solid #f5c2c2;padding:10px 14px;margin-bottom:16px;"></div>
+        
+        <input type="hidden" asp-for="HomeBannerId" />
+        <input type="hidden" asp-for="DesktopImage" />
+        <input type="hidden" asp-for="MobileImage" />
+
+        <div style="margin-bottom:14px;">
+            <label style="display:block;font-size:12px;font-weight:700;margin-bottom:6px;">PLACEMENT *</label>
+            <select asp-for="Placement" style="width:100%;padding:10px;border:1.5px solid #333;">
+                <option value="Hero">Hero (Top Main Banner)</option>
+                <option value="Tiles">Tiles (Mid Side-by-Side)</option>
+                <option value="Banner2">Banner2 (Middle Wide)</option>
+                <option value="Banner3">Banner3 (Bottom Wide)</option>
+            </select>
+            <span asp-validation-for="Placement" style="color:#c00;font-size:12px;"></span>
+        </div>
+
+        <div style="margin-bottom:14px;">
+            <label style="display:block;font-size:12px;font-weight:700;margin-bottom:6px;">
+                DESKTOP IMAGE @(isEdit ? "(leave empty to keep current)" : "*")
+            </label>
+            <p style="font-size:11px;color:#666;margin:0 0 6px;">
+                Hero/Banner2/Banner3 → 1501×624 (Landscape). Tiles → 674×842 (Portrait).
+            </p>
+            <input type="file" name="DesktopFile" accept="image/*" />
+            @if (isEdit && !string.IsNullOrEmpty(Model.DesktopImage))
+            {
+                <div style="margin-top:8px;">
+                    <img src="@Model.DesktopImage" alt="" style="max-height:80px;border:1px solid #ddd;" />
+                </div>
+            }
+        </div>
+
+        <div style="margin-bottom:14px;">
+            <label style="display:block;font-size:12px;font-weight:700;margin-bottom:6px;">
+                MOBILE IMAGE (optional)
+            </label>
+            <p style="font-size:11px;color:#666;margin:0 0 6px;">
+                Only used by Hero/Banner2/Banner3 sliders.
+            </p>
+            <input type="file" name="MobileFile" accept="image/*" />
+            @if (isEdit && !string.IsNullOrEmpty(Model.MobileImage))
+            {
+                <div style="margin-top:8px;display:flex;align-items:center;gap:10px;">
+                    <img src="@Model.MobileImage" alt="" style="max-height:80px;border:1px solid #ddd;" />
+                    <label style="font-size:12px;">
+                        <input type="checkbox" name="RemoveMobile" value="true" /> Remove mobile image
+                    </label>
+                </div>
+            }
+        </div>
+
+        <div style="margin-bottom:14px;">
+            <label style="display:block;font-size:12px;font-weight:700;margin-bottom:6px;">SUBTITLE (optional)</label>
+            <input asp-for="Subtitle" maxlength="100" style="width:100%;padding:10px;border:1.5px solid #333;" />
+        </div>
+        <div style="margin-bottom:14px;">
+            <label style="display:block;font-size:12px;font-weight:700;margin-bottom:6px;">TITLE (optional)</label>
+            <input asp-for="Title" maxlength="120" style="width:100%;padding:10px;border:1.5px solid #333;" />
+        </div>
+        <div style="margin-bottom:14px;">
+            <label style="display:block;font-size:12px;font-weight:700;margin-bottom:6px;">BUTTON TEXT (optional)</label>
+            <input asp-for="ButtonText" maxlength="40" style="width:100%;padding:10px;border:1.5px solid #333;" />
+        </div>
+        <div style="margin-bottom:14px;">
+            <label style="display:block;font-size:12px;font-weight:700;margin-bottom:6px;">LINK URL</label>
+            <input asp-for="LinkUrl" maxlength="300" style="width:100%;padding:10px;border:1.5px solid #333;" />
+        </div>
+
+        <div style="display:flex;gap:20px;align-items:center;margin-bottom:16px;">
+            <label style="font-size:12px;font-weight:700;">
+                SORT ORDER
+                <input asp-for="SortOrder" type="number" style="width:100px;padding:8px;border:1.5px solid #333;margin-left:8px;" />
+            </label>
+            <label style="font-size:12px;font-weight:700;">
+                <input asp-for="IsActive" type="checkbox" /> ACTIVE
+            </label>
+        </div>
+
+        <button type="submit" style="background:#111;color:#fff;padding:12px 26px;border:none;font-weight:800;letter-spacing:1px;cursor:pointer;">
+            @(isEdit ? "UPDATE" : "CREATE")
+        </button>
+    </form>
+</div>

@@ -1,0 +1,88 @@
+@using ValousWorld.Web.Models.Entities
+@model ValousWorld.Web.Models.Entities.HomeSection
+@{
+    ViewData["Title"] = Model.HomeSectionId == 0 ? "Add Section" : "Edit Section";
+    var isEdit = Model.HomeSectionId != 0;
+    var categories = (List<Category>)ViewBag.Categories;
+}
+<div class="container admin-page" style="max-width:760px;">
+    <div class="admin-dashboard-header">
+        <h1>@ViewData["Title"]</h1>
+        <a href="/Admin/HomeContent" class="btn-back-website">← BACK</a>
+    </div>
+
+    <form method="post" action="/Admin/HomeContent/Section@(isEdit ? "/" + Model.HomeSectionId : "")">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="HomeSectionId" />
+
+        <div style="margin-bottom:14px;">
+            <label style="display:block;font-size:12px;font-weight:700;margin-bottom:6px;">TITLE *</label>
+            <input asp-for="Title" maxlength="80" style="width:100%;padding:10px;border:1.5px solid #333;" />
+            <span asp-validation-for="Title" style="color:#c00;font-size:12px;"></span>
+        </div>
+
+        <div style="margin-bottom:14px;">
+            <label style="display:block;font-size:12px;font-weight:700;margin-bottom:6px;">SUBTITLE</label>
+            <input asp-for="Subtitle" maxlength="160" style="width:100%;padding:10px;border:1.5px solid #333;" />
+        </div>
+
+        <div style="display:flex;gap:14px;margin-bottom:14px;">
+            <div style="flex:1;">
+                <label style="display:block;font-size:12px;font-weight:700;margin-bottom:6px;">BUTTON TEXT</label>
+                <input asp-for="ButtonText" maxlength="40" style="width:100%;padding:10px;border:1.5px solid #333;" />
+            </div>
+            <div style="flex:1;">
+                <label style="display:block;font-size:12px;font-weight:700;margin-bottom:6px;">BUTTON LINK</label>
+                <input asp-for="ButtonLink" maxlength="300" style="width:100%;padding:10px;border:1.5px solid #333;" />
+            </div>
+        </div>
+
+        <div style="margin-bottom:14px;">
+            <label style="display:block;font-size:12px;font-weight:700;margin-bottom:6px;">SOURCE TYPE *</label>
+            <select asp-for="SourceType" id="srcType" style="width:100%;padding:10px;border:1.5px solid #333;">
+                <option value="NewArrivals">New Arrivals</option>
+                <option value="Featured">Featured</option>
+                <option value="Category">Category</option>
+            </select>
+        </div>
+
+        <div id="catRow" style="margin-bottom:14px;display:none;">
+            <label style="display:block;font-size:12px;font-weight:700;margin-bottom:6px;">CATEGORY</label>
+            <select asp-for="CategoryId" style="width:100%;padding:10px;border:1.5px solid #333;">
+                <option value="">— Select —</option>
+                @foreach (var c in categories)
+                {
+                    <option value="@c.CategoryId">@c.Name</option>
+                }
+            </select>
+        </div>
+
+        <div style="display:flex;gap:20px;align-items:center;margin-bottom:16px;">
+            <label style="font-size:12px;font-weight:700;">
+                ITEMS (2–24)
+                <input asp-for="ItemCount" type="number" min="2" max="24" style="width:90px;padding:8px;border:1.5px solid #333;margin-left:8px;" />
+            </label>
+            <label style="font-size:12px;font-weight:700;">
+                SORT ORDER
+                <input asp-for="SortOrder" type="number" style="width:90px;padding:8px;border:1.5px solid #333;margin-left:8px;" />
+            </label>
+            <label style="font-size:12px;font-weight:700;">
+                <input asp-for="IsActive" type="checkbox" /> ACTIVE
+            </label>
+        </div>
+
+        <button type="submit" style="background:#111;color:#fff;padding:12px 26px;border:none;font-weight:800;letter-spacing:1px;cursor:pointer;">
+            @(isEdit ? "UPDATE" : "CREATE")
+        </button>
+    </form>
+</div>
+
+<script>
+    (function () {
+        var sel = document.getElementById('srcType');
+        var row = document.getElementById('catRow');
+        function toggle() { row.style.display = sel.value === 'Category' ? 'block' : 'none'; }
+        sel.addEventListener('change', toggle);
+        toggle();
+    })();
+</script>

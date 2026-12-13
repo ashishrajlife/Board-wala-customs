@@ -1,54 +1,123 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using ValousWorld.Web.Data;
+using ValousWorld.Web.Models.Entities;
+using ValousWorld.Web.Models.ViewModels;
 
-namespace ValousWorld.Web.Controllers;
-
-public class HomeController : Controller
+namespace ValousWorld.Web.Controllers
 {
-    private const int PageSize = 24;   // 4 rows × 6 cols (desktop), 12 rows × 2 cols (mobile)
-
-    private readonly AppDbContext _db;
-    public HomeController(AppDbContext db) => _db = db;
-
-    public async Task<IActionResult> Index(int page = 1)
+    public class HomeController : Controller
     {
-        if (page < 1) page = 1;
+        private readonly AppDbContext _db;
+        private const int ShopPageSize = 24;
 
-        // ---------- Paged new-arrival products ----------
-        var baseQuery = _db.Products
-            .Include(p => p.Category)
-            .Where(p => p.Category.IsActive && p.IsNewArrival && p.IsActive);
+        public HomeController(AppDbContext db) => _db = db;
 
-        var totalCount = await baseQuery.CountAsync();
-        var totalPages = Math.Max(1, (int)Math.Ceiling(totalCount / (double)PageSize));
-        if (page > totalPages) page = totalPages;
+        // ---------- HOME (image-driven storefront) ----------
+        public async Task<IActionResult> Index()
+        {
+            // Layout depends on these — keep them.
+            ViewBag.Categories = await _db.Categories
+                .Where(c => c.IsActive)
+                .OrderBy(c => c.Name)
+                .ToListAsync();
 
-        var products = await baseQuery.AsNoTracking()
-            .OrderByDescending(p => p.CreatedAt)
-            .Skip((page - 1) * PageSize)
-            .Take(PageSize)
-            .ToListAsync();
+            ViewBag.TotalProducts = await _db.Products
+                .CountAsync(p => p.IsActive && p.Category.IsActive);
 
-        // ---------- View data ----------
-        ViewBag.CurrentPage = page;
-        ViewBag.TotalPages  = totalPages;
-        ViewBag.TotalCount  = totalCount;
-        ViewBag.PageSize    = PageSize;
+            var banners = await _db.HomeBanners
+                .Where(b => b.IsActive)
+                .OrderBy(b => b.SortOrder)
+                .ThenBy(b => b.HomeBannerId)
+                .ToListAsync();
 
-        ViewBag.Categories = await _db.Categories
-            .Where(c => c.IsActive)
-            .OrderBy(c => c.Name)
-            .ToListAsync();
+            var sectionDefs = await _db.HomeSections
+                .Where(s => s.IsActive)
+                .OrderBy(s => s.SortOrder)
+                .ThenBy(s => s.HomeSectionId)
+                .ToListAsync();
 
-        ViewBag.TotalProducts = await _db.Products
-            .CountAsync(p => p.IsActive && p.Category.IsActive);
+            var vm = new HomeViewModel { Banners = banners };
 
-        return View("~/Views/Home/Index.cshtml", products);
+            foreach (var s in sectionDefs)
+            {
+                var q = _db.Products
+                    .Include(p => p.Category)
+                    .Where(p => p.IsActive && p.Category.IsActive);
+
+                switch (s.SourceType)
+                {
+                    case "NewArrivals":
+                        q = q.Where(p => p.IsNewArrival);
+                        break;
+                    case "Featured":
+                        q = q.Where(p => p.IsFeatured);
+                        break;
+                    case "Category":
+                        if (s.CategoryId.HasValue)
+                            q = q.Where(p => p.CategoryId == s.CategoryId.Value);
+                        else
+                            q = q.Where(p => false); // no category → empty
+                        break;
+                    default:
+                        q = q.Where(p => false);
+                        break;
+                }
+
+                var take = Math.Clamp(s.ItemCount, 2, 24);
+
+                var products = await q
+                    .OrderByDescending(p => p.CreatedAt)
+                    .ThenByDescending(p => p.ProductId)
+                    .Take(take)
+                    .ToListAsync();
+
+                vm.Sections.Add(new HomeSectionVm { Section = s, Products = products });
+            }
+
+            return View(vm);
+        }
+
+        // ---------- SHOP (old New Arrivals grid, now at /shop) ----------
+        [Route("shop")]
+        public async Task<IActionResult> Shop(int page = 1, string? q = null)
+        {
+            if (page < 1) page = 1;
+
+            ViewBag.Categories = await _db.Categories
+                .Where(c => c.IsActive)
+                .OrderBy(c => c.Name)
+                .ToListAsync();
+
+            var query = _db.Products
+                .Include(p => p.Category)
+                .Where(p => p.IsActive && p.Category.IsActive);
+
+            if (!string.IsNullOrWhiteSpace(q))
+            {
+                var term = q.Trim();
+                query = query.Where(p => EF.Functions.Like(p.Name, $"%{term}%"));
+            }
+
+            var total = await query.CountAsync();
+            var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)ShopPageSize));
+            if (page > totalPages) page = totalPages;
+
+            var items = await query
+                .OrderByDescending(p => p.CreatedAt)
+                .ThenByDescending(p => p.ProductId)
+                .Skip((page - 1) * ShopPageSize)
+                .Take(ShopPageSize)
+                .ToListAsync();
+
+            ViewBag.TotalProducts = total;
+            ViewBag.CurrentPage = page;
+            ViewBag.TotalPages = totalPages;
+            ViewBag.TotalCount = total;
+            ViewBag.PageSize = ShopPageSize;
+            ViewBag.SearchQuery = q;
+
+            return View(items);
+        }
     }
-
-    public IActionResult Privacy() => View();
-    public IActionResult Terms() => View();
-    public IActionResult Returns() => View();
-    public IActionResult About() => View();
 }

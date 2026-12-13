@@ -20,10 +20,7 @@ public class FileService : IFileService
         _logger = logger;
     }
 
-    // ============================================================
-    // IMAGES — Auto-convert to WebP & Resize for faster loading
-    // ============================================================
-        public async Task<string> SaveImageAsync(IFormFile file, string folder)
+    public async Task<string> SaveImageAsync(IFormFile file, string folder)
     {
         if (file == null || file.Length == 0)
             throw new ArgumentException("File is empty.");
@@ -43,22 +40,25 @@ public class FileService : IFileService
 
         try
         {
-            // Reading file to MemoryStream makes it faster to process
             using var stream = new MemoryStream();
             await file.CopyToAsync(stream);
             stream.Position = 0;
 
             using var image = await Image.LoadAsync(stream);
             
-            image.Mutate(x => x.AutoOrient().Resize(new ResizeOptions
+            // Resize only if it's huge, keep aspect ratio!
+            if (image.Width > 1920 || image.Height > 1920)
             {
-                Mode = ResizeMode.Max,
-                Size = new Size(1200, 1200)
-            }));
+                image.Mutate(x => x.AutoOrient().Resize(new ResizeOptions
+                {
+                    Mode = ResizeMode.Max,
+                    Size = new Size(1920, 1920)
+                }));
+            }
 
             await image.SaveAsWebpAsync(physicalPath, new WebpEncoder
             {
-                Quality = 80,
+                Quality = 85,
                 FileFormat = WebpFileFormatType.Lossy
             });
         }
@@ -74,10 +74,7 @@ public class FileService : IFileService
     public void DeleteImage(string? relativeUrl)
     {
         if (string.IsNullOrWhiteSpace(relativeUrl)) return;
-
-        // Skip external URLs
-        if (!relativeUrl.StartsWith("/uploads/", StringComparison.OrdinalIgnoreCase))
-            return;
+        if (!relativeUrl.StartsWith("/uploads/", StringComparison.OrdinalIgnoreCase)) return;
 
         try
         {
@@ -96,9 +93,6 @@ public class FileService : IFileService
         }
     }
 
-    // ============================================================
-    // VIDEOS — Save as is (No conversion)
-    // ============================================================
     public async Task<string> SaveVideoAsync(IFormFile file, string folder)
     {
         if (file == null || file.Length == 0)
@@ -109,8 +103,7 @@ public class FileService : IFileService
 
         var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
         if (!AllowedVideoExtensions.Contains(ext))
-            throw new InvalidOperationException(
-                $"Invalid video type. Allowed: {string.Join(", ", AllowedVideoExtensions)}");
+            throw new InvalidOperationException($"Invalid video type. Allowed: {string.Join(", ", AllowedVideoExtensions)}");
 
         var now = DateTime.UtcNow;
         var relativeFolder = Path.Combine("uploads", folder, "videos", now.ToString("yyyy"), now.ToString("MM"));

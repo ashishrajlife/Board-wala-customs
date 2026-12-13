@@ -1,448 +1,506 @@
-﻿@model List<ValousWorld.Web.Models.Entities.Product>
+﻿@using ValousWorld.Web.Models.ViewModels
+@model HomeViewModel
 @{
-    ViewData["Title"] = "New Arrivals";
-    ViewData["Breadcrumb"] = Html.Raw("<a href='/'>Home</a> / <a href='/'>Shop</a> / <span>New Arrivals</span>");
+    ViewData["Title"] = "Home";
 
-    int currentPage = ViewBag.CurrentPage ?? 1;
-    int totalPages  = ViewBag.TotalPages  ?? 1;
-    int totalCount  = ViewBag.TotalCount  ?? 0;
-    int pageSize    = ViewBag.PageSize    ?? 24;
-    int startItem   = totalCount == 0 ? 0 : (currentPage - 1) * pageSize + 1;
-    int endItem     = Math.Min(currentPage * pageSize, totalCount);
+    var heroes  = Model.Banners.Where(b => b.Placement == "Hero").ToList();
+    var tiles   = Model.Banners.Where(b => b.Placement == "Tiles").ToList();
+    var banner2 = Model.Banners.Where(b => b.Placement == "Banner2").ToList();
+    var banner3 = Model.Banners.Where(b => b.Placement == "Banner3").ToList();
+
+    var prodSections = Model.Sections.Where(s => s.Products.Count > 0).ToList();
+    var hasAnyData = Model.Banners.Count > 0 || Model.Sections.Count > 0;
 }
 
-<section class="hero-banner">
-    <div class="hero-overlay">
-        <h1>NEW ARRIVALS</h1>
-        <div class="hero-tags">
-            <div class="hero-tag">
-                <div class="tag-icon">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+@* ============================================================
+   HERO SLIDER (Top Main Banner)
+   ============================================================ *@
+@if (heroes.Count > 0)
+{
+    <section class="hc-hero" data-hc-slider>
+        <div class="hc-slider-track">
+            @for (int i = 0; i < heroes.Count; i++)
+            {
+                var h = heroes[i];
+                <div class="hc-slide">
+                    @if (!string.IsNullOrEmpty(h.LinkUrl))
+                    {
+                        <a href="@h.LinkUrl" class="hc-slide-link">
+                            <img src="@h.DesktopImage" alt="@(h.Title ?? "Hero Banner")" loading="@(i == 0 ? "eager" : "lazy")" />
+                            @RenderOverlay(h)
+                        </a>
+                    }
+                    else
+                    {
+                        <img src="@h.DesktopImage" alt="@(h.Title ?? "Hero Banner")" loading="@(i == 0 ? "eager" : "lazy")" />
+                        @RenderOverlay(h)
+                    }
                 </div>
-                <span>All-Day Comfort Fit</span>
-            </div>
-            <div class="hero-tag">
-                <div class="tag-icon">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20.38 3.46L16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></svg>
-                </div>
-                <span>Effortless Fresh Look</span>
-            </div>
-            <div class="hero-tag">
-                <div class="tag-icon">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>
-                </div>
-                <span>Easy To Style Silhouettes</span>
-            </div>
+            }
         </div>
-    </div>
-</section>
-
-<div class="filter-bar">
-    <div class="container filter-inner">
-        <a href="/shop" class="filter-products-btn">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
-            </svg>
-            FILTER PRODUCTS
-        </a>
-        @if (totalCount > 0)
+        @if (heroes.Count > 1)
         {
-            <span class="product-count">
-                SHOWING @startItem–@endItem OF @totalCount
-            </span>
+            <button type="button" class="hc-arrow hc-arrow-prev" aria-label="Previous">‹</button>
+            <button type="button" class="hc-arrow hc-arrow-next" aria-label="Next">›</button>
+            <div class="hc-dots" data-hc-dots></div>
         }
-    </div>
-</div>
+    </section>
+}
 
-<section class="products-section">
-    <div class="container">
-        @if (!Model.Any())
+@* ============================================================
+   TILES (2 per row, wrap naturally)
+   ============================================================ *@
+@if (tiles.Count > 0)
+{
+    <section class="hc-tiles">
+        @foreach (var t in tiles)
         {
-            <p style="text-align:center; padding:60px 0; color:#888;">
-                No products yet. <a href="/Admin/Products/Create" style="text-decoration:underline;">Add one in admin.</a>
-            </p>
+            <div class="hc-tile">
+                @if (!string.IsNullOrEmpty(t.LinkUrl))
+                {
+                    <a href="@t.LinkUrl" class="hc-tile-link">
+                        <img src="@t.DesktopImage" alt="@(t.Title ?? "Shop Tile")" loading="lazy" />
+                        @if (!string.IsNullOrEmpty(t.Title) || !string.IsNullOrEmpty(t.ButtonText))
+                        {
+                            <div class="hc-tile-overlay">
+                                @if (!string.IsNullOrEmpty(t.Subtitle)) { <div class="hc-tile-sub">@t.Subtitle</div> }
+                                @if (!string.IsNullOrEmpty(t.Title)) { <div class="hc-tile-title">@t.Title</div> }
+                                @if (!string.IsNullOrEmpty(t.ButtonText)) { <span class="hc-tile-btn">@t.ButtonText</span> }
+                            </div>
+                        }
+                    </a>
+                }
+                else
+                {
+                    <div class="hc-tile-link">
+                        <img src="@t.DesktopImage" alt="@(t.Title ?? "Shop Tile")" loading="lazy" />
+                    </div>
+                }
+            </div>
         }
-        else
+    </section>
+}
+
+@* ============================================================
+   BANNER 2 SLIDER
+   ============================================================ *@
+@if (banner2.Count > 0)
+{
+    <section class="hc-hero" data-hc-slider>
+        <div class="hc-slider-track">
+            @foreach (var h in banner2)
+            {
+                <div class="hc-slide">
+                    @if (!string.IsNullOrEmpty(h.LinkUrl))
+                    {
+                        <a href="@h.LinkUrl" class="hc-slide-link">
+                            <img src="@h.DesktopImage" alt="@(h.Title ?? "Banner")" loading="lazy" />
+                            @RenderOverlay(h)
+                        </a>
+                    }
+                    else
+                    {
+                        <img src="@h.DesktopImage" alt="@(h.Title ?? "Banner")" loading="lazy" />
+                        @RenderOverlay(h)
+                    }
+                </div>
+            }
+        </div>
+        @if (banner2.Count > 1)
         {
-            <div class="products-grid">
-                @foreach (var p in Model)
+            <button type="button" class="hc-arrow hc-arrow-prev" aria-label="Previous">‹</button>
+            <button type="button" class="hc-arrow hc-arrow-next" aria-label="Next">›</button>
+            <div class="hc-dots" data-hc-dots></div>
+        }
+    </section>
+}
+
+@* ============================================================
+   PRODUCT SECTIONS (Slider)
+   ============================================================ *@
+@foreach (var sec in prodSections)
+{
+    <section class="hc-products">
+        <div class="hc-products-head">
+            <h2 class="hc-products-title">@sec.Section.Title</h2>
+            @if (!string.IsNullOrEmpty(sec.Section.Subtitle))
+            {
+                <p class="hc-products-sub">@sec.Section.Subtitle</p>
+            }
+            @if (!string.IsNullOrEmpty(sec.Section.ButtonText) && !string.IsNullOrEmpty(sec.Section.ButtonLink))
+            {
+                <a class="hc-products-link" href="@sec.Section.ButtonLink">@sec.Section.ButtonText →</a>
+            }
+        </div>
+
+        <div class="hc-prod-wrap" data-hc-prods>
+            <button type="button" class="hc-prod-arrow hc-prod-prev" aria-label="Scroll left">‹</button>
+            <div class="hc-prod-track" data-hc-track>
+                @foreach (var p in sec.Products)
                 {
                     var isOutOfStock = p.Stock <= 0 || !p.IsActive;
                     var isLowStock   = !isOutOfStock && p.Stock <= 10;
 
-                    <div class="product-card @(isOutOfStock ? "is-unavailable" : "")"
-                         data-href="@(isOutOfStock ? "" : "/product/" + p.ProductId)">
-
-                        <div class="product-image">
-                            @if (isOutOfStock)
-                            {
-                                <div class="ribbon ribbon-red">UNAVAILABLE</div>
-                            }
-                            else if (isLowStock)
-                            {
-                                <div class="ribbon ribbon-orange">ONLY @p.Stock LEFT</div>
-                            }
-                            else if (p.SavePercent > 0 && p.SalePrice.HasValue && p.SalePrice.Value > 0)
-                            {
-                                <span class="save-badge">SAVE @p.SavePercent%</span>
-                            }
-
-                            <img src="@p.PrimaryImageUrl" alt="@p.Name" loading="lazy" />
-
-                            @if (!isOutOfStock)
-                            {
-                                <button type="button" class="quick-add">ADD TO CART</button>
-                            }
-                        </div>
-
-                        <div class="product-info">
-                            <h3>@p.Name</h3>
-                            <div class="price-row">
-                                @if (p.SavePercent > 0 && p.SalePrice.HasValue && p.SalePrice.Value > 0)
+                    <div class="hc-prod-item">
+                        <div class="product-card @(isOutOfStock ? "is-unavailable" : "")"
+                             data-href="@(isOutOfStock ? "" : "/product/" + p.ProductId)">
+                            <div class="product-image">
+                                @if (isOutOfStock)
                                 {
-                                    <span class="mrp">Rs.@p.MRP.ToString("0")</span>
-                                    <span class="sale">Rs.@p.SalePrice.Value.ToString("0.00")</span>
+                                    <div class="ribbon ribbon-red">UNAVAILABLE</div>
                                 }
-                                else
+                                else if (isLowStock)
                                 {
-                                    <span class="price-normal">Rs.@p.MRP.ToString("0")</span>
+                                    <div class="ribbon ribbon-orange">ONLY @p.Stock LEFT</div>
+                                }
+                                else if (p.SavePercent > 0 && p.SalePrice.HasValue && p.SalePrice.Value > 0)
+                                {
+                                    <span class="save-badge">SAVE @p.SavePercent%</span>
+                                }
+                                <img src="@p.PrimaryImageUrl" alt="@p.Name" loading="lazy" />
+                                @if (!isOutOfStock)
+                                {
+                                    <button type="button" class="quick-add">ADD TO CART</button>
                                 }
                             </div>
-
-                            @if (isLowStock)
-                            {
-                                <p class="low-stock-text">Only @p.Stock left in stock!</p>
-                            }
+                            <div class="product-info">
+                                <h3>@p.Name</h3>
+                                <div class="price-row">
+                                    @if (p.SavePercent > 0 && p.SalePrice.HasValue && p.SalePrice.Value > 0)
+                                    {
+                                        <span class="mrp">Rs.@p.MRP.ToString("0")</span>
+                                        <span class="sale">Rs.@p.SalePrice.Value.ToString("0.00")</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="price-normal">Rs.@p.MRP.ToString("0")</span>
+                                    }
+                                </div>
+                                @if (isLowStock)
+                                {
+                                    <p class="low-stock-text">Only @p.Stock left in stock!</p>
+                                }
+                            </div>
                         </div>
                     </div>
                 }
             </div>
+            <button type="button" class="hc-prod-arrow hc-prod-next" aria-label="Scroll right">›</button>
+        </div>
+    </section>
+}
 
-            @* ---------- PAGINATION ---------- *@
-            @if (totalPages > 1)
+@* ============================================================
+   BANNER 3 SLIDER (Before Footer)
+   ============================================================ *@
+@if (banner3.Count > 0)
+{
+    <section class="hc-hero hc-hero-bottom" data-hc-slider>
+        <div class="hc-slider-track">
+            @foreach (var h in banner3)
             {
-                <nav class="pagination" aria-label="Product pagination">
-                    @* Previous *@
-                    @if (currentPage > 1)
+                <div class="hc-slide">
+                    @if (!string.IsNullOrEmpty(h.LinkUrl))
                     {
-                        <a href="?page=@(currentPage - 1)#products-top"
-                           class="page-btn page-arrow" aria-label="Previous page">« Prev</a>
+                        <a href="@h.LinkUrl" class="hc-slide-link">
+                            <img src="@h.DesktopImage" alt="@(h.Title ?? "Banner")" loading="lazy" />
+                            @RenderOverlay(h)
+                        </a>
                     }
                     else
                     {
-                        <span class="page-btn page-arrow disabled">« Prev</span>
+                        <img src="@h.DesktopImage" alt="@(h.Title ?? "Banner")" loading="lazy" />
+                        @RenderOverlay(h)
                     }
-
-                    @* Page numbers — with ellipsis for long ranges *@
-                    @{
-                        int showFrom = Math.Max(1, currentPage - 2);
-                        int showTo   = Math.Min(totalPages, currentPage + 2);
-
-                        if (showFrom > 1)
-                        {
-                            <a href="?page=1#products-top" class="page-btn">1</a>
-                            if (showFrom > 2)
-                            {
-                                <span class="page-dots">…</span>
-                            }
-                        }
-
-                        for (int i = showFrom; i <= showTo; i++)
-                        {
-                            if (i == currentPage)
-                            {
-                                <span class="page-btn active">@i</span>
-                            }
-                            else
-                            {
-                                <a href="?page=@i#products-top" class="page-btn">@i</a>
-                            }
-                        }
-
-                        if (showTo < totalPages)
-                        {
-                            if (showTo < totalPages - 1)
-                            {
-                                <span class="page-dots">…</span>
-                            }
-                            <a href="?page=@totalPages#products-top" class="page-btn">@totalPages</a>
-                        }
-                    }
-
-                    @* Next *@
-                    @if (currentPage < totalPages)
-                    {
-                        <a href="?page=@(currentPage + 1)#products-top"
-                           class="page-btn page-arrow" aria-label="Next page">Next »</a>
-                    }
-                    else
-                    {
-                        <span class="page-btn page-arrow disabled">Next »</span>
-                    }
-                </nav>
+                </div>
             }
+        </div>
+        @if (banner3.Count > 1)
+        {
+            <button type="button" class="hc-arrow hc-arrow-prev" aria-label="Previous">‹</button>
+            <button type="button" class="hc-arrow hc-arrow-next" aria-label="Next">›</button>
+            <div class="hc-dots" data-hc-dots></div>
         }
+    </section>
+}
+
+@if (!hasAnyData)
+{
+    <div class="hc-empty">
+        <p>Home page isn't set up yet.</p>
+        <a href="/Admin/HomeContent">Configure Home Content →</a>
     </div>
-</section>
+}
 
-<!-- Anchor to scroll back to top of grid on page change -->
-<div id="products-top"></div>
+@functions {
+    private Microsoft.AspNetCore.Html.IHtmlContent RenderOverlay(ValousWorld.Web.Models.Entities.HomeBanner b)
+    {
+        if (string.IsNullOrEmpty(b.Title) && string.IsNullOrEmpty(b.Subtitle) && string.IsNullOrEmpty(b.ButtonText))
+            return Microsoft.AspNetCore.Html.HtmlString.Empty;
 
-<!-- ============ FLOATING WHATSAPP BUTTON ============ -->
-<a href="https://wa.me/8349442756?text=Hello%20VALOUSWORLD!%20I%27d%20like%20to%20know%20more%20about%20your%20products.%20Could%20you%20please%20assist%20me%3F"
-   class="whatsapp-float"
-   target="_blank"
-   rel="noopener noreferrer"
-   aria-label="Chat on WhatsApp"
-   title="Chat with us on WhatsApp">
-    <svg viewBox="0 0 24 24" fill="currentColor" width="28" height="28">
-        <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/>
-    </svg>
-    <span class="whatsapp-tooltip">Chat with us</span>
-</a>
+        var html = "<div class=\"hc-slide-overlay\">";
+        if (!string.IsNullOrEmpty(b.Subtitle)) html += $"<div class=\"hc-slide-sub\">{System.Net.WebUtility.HtmlEncode(b.Subtitle)}</div>";
+        if (!string.IsNullOrEmpty(b.Title))    html += $"<div class=\"hc-slide-title\">{System.Net.WebUtility.HtmlEncode(b.Title)}</div>";
+        if (!string.IsNullOrEmpty(b.ButtonText)) html += $"<span class=\"hc-slide-btn\">{System.Net.WebUtility.HtmlEncode(b.ButtonText)}</span>";
+        html += "</div>";
+        return new Microsoft.AspNetCore.Html.HtmlString(html);
+    }
+}
 
 <style>
-    .price-normal {
-        font-weight: 700;
-        color: var(--black);
-        font-size: 13px;
-    }
+    /* ---------- HERO / BANNER SLIDERS ---------- */
+    .hc-hero { position: relative; width: 100%; overflow: hidden; background: #f3f1ec; }
+    .hc-hero-bottom { margin-top: 44px; }
 
-    /* ---------- Floating WhatsApp Button ---------- */
-    .whatsapp-float {
-        position: fixed;
-        bottom: 24px;
-        right: 24px;
-        width: 56px;
-        height: 56px;
-        border-radius: 50%;
-        background: #08e65b;
-        color: #fff;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        text-decoration: none;
-        box-shadow: 0 6px 20px rgba(37, 211, 102, 0.4),
-                    0 2px 8px rgba(0, 0, 0, 0.15);
-        z-index: 999;
-        transition: all 0.3s ease;
-        animation: whatsapp-pulse 2s infinite;
+    .hc-slider-track {
+        display: flex; overflow-x: auto; scroll-snap-type: x mandatory;
+        scroll-behavior: smooth; -ms-overflow-style: none; scrollbar-width: none; touch-action: pan-x pan-y;
     }
-    .whatsapp-float:hover {
-        background: #128C7E;
-        transform: scale(1.08);
-        box-shadow: 0 8px 28px rgba(37, 211, 102, 0.5),
-                    0 4px 12px rgba(0, 0, 0, 0.2);
-        animation-play-state: paused;
-    }
-    .whatsapp-float svg { display: block; }
+    .hc-slider-track::-webkit-scrollbar { display: none; }
 
-    .whatsapp-tooltip {
-        position: absolute;
-        right: 70px;
-        top: 50%;
-        transform: translateY(-50%) translateX(8px);
-        background: #000000;
-        color: #ffffff;
-        padding: 8px 14px;
-        border-radius: 6px;
-        font-size: 12px;
-        font-weight: 600;
-        letter-spacing: 0.5px;
-        white-space: nowrap;
-        opacity: 0;
-        pointer-events: none;
-        transition: opacity 0.2s ease, transform 0.2s ease;
-    }
-    .whatsapp-tooltip::after {
-        content: "";
-        position: absolute;
-        left: 100%;
-        top: 50%;
-        transform: translateY(-50%);
-        border: 6px solid transparent;
-        border-left-color: #000000;
-    }
-    .whatsapp-float:hover .whatsapp-tooltip {
-        opacity: 1;
-        transform: translateY(-50%) translateX(0);
-    }
+    .hc-slide { position: relative; flex: 0 0 100%; scroll-snap-align: start; }
+    .hc-slide-link { display: block; position: relative; }
 
-    @@keyframes whatsapp-pulse {
-        0%   { box-shadow: 0 6px 20px rgba(37, 211, 102, 0.4), 0 2px 8px rgba(0,0,0,0.15), 0 0 0 0 rgba(37, 211, 102, 0.7); }
-        70%  { box-shadow: 0 6px 20px rgba(37, 211, 102, 0.4), 0 2px 8px rgba(0,0,0,0.15), 0 0 0 16px rgba(37, 211, 102, 0); }
-        100% { box-shadow: 0 6px 20px rgba(37, 211, 102, 0.4), 0 2px 8px rgba(0,0,0,0.15), 0 0 0 0 rgba(37, 211, 102, 0); }
-    }
-
-    @@media (max-width: 500px) {
-        .whatsapp-float {
-            width: 50px;
-            height: 50px;
-            bottom: 50px;
-            right: 25px;
-        }
-        .whatsapp-float svg { width: 24px; height: 24px; }
-        .whatsapp-tooltip { display: none; }
-    }
-
-    .product-card {
-        cursor: pointer;
+    /* 
+      YEH HAI MAIN MAGIC:
+      Chahe admin 500x500 ka image daale ya 4000x2000 ka, ye box hamesha 
+      1501:624 ratio ka rahega aur image usme center se perfectly fit (cover) hogi.
+    */
+    .hc-slide img {
         display: block;
+        width: 100%;
+        aspect-ratio: 1501 / 624;
+        object-fit: cover;
     }
 
-    /* ---------- Diagonal Ribbons ---------- */
-    .ribbon {
-        position: absolute;
-        top: 15px;
-        right: -35px;
-        width: 140px;
-        text-align: center;
-        transform: rotate(45deg);
-        font-size: 10px;
-        font-weight: 800;
-        letter-spacing: 1px;
-        text-transform: uppercase;
-        padding: 5px 0;
-        z-index: 10;
-        box-shadow: 0 2px 5px rgba(0,0,0,0.2);
-    }
-    .ribbon-orange { background-color: #ff6b00; color: #fff; }
-    .ribbon-red    { background-color: #e63946; color: #fff; }
-
-    /* ---------- Low Stock Text ---------- */
-    .low-stock-text {
-        color: #ff6b00;
-        font-size: 11px;
-        font-weight: 700;
-        margin-top: 6px;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
+    @@media (max-width: 700px) {
+        .hc-slide img { aspect-ratio: 4 / 5; }
     }
 
-    /* ---------- Unavailable State ---------- */
-    .product-card.is-unavailable {
-        pointer-events: none;
-        user-select: none;
+    /* Overlay text */
+    .hc-slide-overlay {
+        position: absolute; left: 6%; top: 50%; transform: translateY(-50%);
+        color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,0.35); max-width: 520px; pointer-events: none;
     }
-    .product-card.is-unavailable .product-image img {
-        opacity: 0.3;
-        filter: grayscale(100%);
+    .hc-slide-sub   { font-size: 13px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; }
+    .hc-slide-title { font-size: 42px; font-weight: 900; line-height: 1.1; letter-spacing: 1px; margin: 6px 0; text-transform: uppercase; }
+    .hc-slide-btn {
+        display: inline-block; margin-top: 12px; padding: 10px 22px;
+        border: 1.5px solid #fff; background: rgba(0,0,0,0.15);
+        font-size: 12px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase;
     }
-    .product-card.is-unavailable .product-info {
-        opacity: 0.4;
-    }
-
-    /* ---------- PAGINATION ---------- */
-    .pagination {
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 8px;
-        margin-top: 48px;
-        padding: 20px 0;
+    @@media (max-width: 700px) {
+        .hc-slide-overlay { left: 5%; right: 5%; text-align: center; }
+        .hc-slide-title   { font-size: 26px; }
+        .hc-slide-sub     { font-size: 11px; }
     }
 
-    .page-btn {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        min-width: 40px;
-        height: 40px;
-        padding: 0 14px;
-        border: 1.5px solid #d1cec5;
-        background: #fff;
-        color: #2c2a27;
-        font-size: 13px;
-        font-weight: 700;
-        letter-spacing: 0.5px;
-        text-decoration: none;
-        cursor: pointer;
-        transition: all 0.2s ease;
-        line-height: 1;
+    /* Arrows & Dots */
+    .hc-arrow {
+        position: absolute; top: 50%; transform: translateY(-50%);
+        width: 44px; height: 44px; border: none; background: rgba(255,255,255,0.85); color: #111;
+        font-size: 26px; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.15); z-index: 5;
     }
-    .page-btn:hover:not(.active):not(.disabled) {
-        background: #2c2a27;
-        color: #fff;
-        border-color: #2c2a27;
-    }
-    .page-btn.active {
-        background: #2c2a27;
-        color: #fff;
-        border-color: #2c2a27;
-        cursor: default;
-    }
-    .page-btn.disabled {
-        opacity: 0.35;
-        cursor: not-allowed;
-        pointer-events: none;
-    }
-    .page-arrow {
-        min-width: 80px;
-        font-weight: 800;
-    }
-    .page-dots {
-        color: #6b6b6b;
-        font-weight: 700;
-        padding: 0 4px;
-        user-select: none;
-    }
+    .hc-arrow-prev { left: 16px; }
+    .hc-arrow-next { right: 16px; }
+    .hc-arrow:hover { background: #fff; }
+    @@media (max-width: 700px) { .hc-arrow { display: none; } }
 
-    /* Mobile pagination sizing */
+    .hc-dots {
+        position: absolute; left: 0; right: 0; bottom: 14px;
+        display: flex; justify-content: center; gap: 8px; z-index: 5;
+    }
+    .hc-dots button {
+        width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,0.55);
+        border: none; cursor: pointer; padding: 0; transition: background 0.2s;
+    }
+    .hc-dots button.is-active { background: #fff; }
+    @@media (max-width: 700px) { .hc-dots { display: none; } }
+
+    /* ---------- TILES ---------- */
+    .hc-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+    .hc-tile { position: relative; overflow: hidden; }
+    .hc-tile-link { display: block; position: relative; }
+    .hc-tile img { display: block; width: 100%; aspect-ratio: 674 / 842; object-fit: cover; }
+
+    .hc-tile-overlay {
+        position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end;
+        padding: 24px; background: linear-gradient(to top, rgba(0,0,0,0.45), rgba(0,0,0,0) 55%);
+        color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,0.35);
+    }
+    .hc-tile-sub   { font-size: 11px; letter-spacing: 2px; font-weight: 700; }
+    .hc-tile-title { font-size: 22px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; line-height: 1.1; margin: 4px 0 8px; }
+    .hc-tile-btn {
+        display: inline-block; align-self: flex-start; padding: 8px 16px;
+        border: 1.5px solid #fff; font-size: 11px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase;
+    }
     @@media (max-width: 500px) {
-        .pagination { margin-top: 32px; gap: 6px; }
-        .page-btn {
-            min-width: 36px;
-            height: 36px;
-            padding: 0 10px;
-            font-size: 12px;
-        }
-        .page-arrow { min-width: 64px; }
+        .hc-tile-overlay { padding: 14px; }
+        .hc-tile-title   { font-size: 16px; }
+    }
+
+    /* ---------- PRODUCTS ---------- */
+    .hc-products { padding: 44px 16px 0; max-width: 1440px; margin: 0 auto; }
+    .hc-products-head {
+        display: flex; flex-direction: column; align-items: center; gap: 6px; margin-bottom: 22px; text-align: center;
+    }
+    .hc-products-title { font-size: 24px; font-weight: 900; letter-spacing: 2px; text-transform: uppercase; margin: 0; }
+    .hc-products-sub { font-size: 13px; color: #6b6b6b; margin: 0; }
+    .hc-products-link {
+        font-size: 12px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase;
+        color: #111; text-decoration: underline; text-underline-offset: 4px; margin-top: 4px;
+    }
+    .hc-products-link:hover { text-decoration: none; }
+
+    .hc-prod-wrap { position: relative; }
+    .hc-prod-track {
+        display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory;
+        scroll-behavior: smooth; padding-bottom: 8px; -ms-overflow-style: none; scrollbar-width: none;
+    }
+    .hc-prod-track::-webkit-scrollbar { display: none; }
+
+    .hc-prod-item { flex: 0 0 calc((100% - 3 * 16px) / 4); scroll-snap-align: start; }
+    @@media (max-width: 1024px) { .hc-prod-item { flex-basis: calc((100% - 2 * 16px) / 3); } }
+    @@media (max-width: 700px) { .hc-prod-item { flex-basis: calc((100% - 16px) / 2.15); } }
+
+    .hc-prod-arrow {
+        position: absolute; top: calc(50% - 20px); transform: translateY(-50%);
+        width: 40px; height: 40px; border-radius: 50%; border: none;
+        background: #111; color: #fff; font-size: 22px; line-height: 1; cursor: pointer; z-index: 4;
+        display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+    .hc-prod-prev { left: -6px; }
+    .hc-prod-next { right: -6px; }
+    .hc-prod-arrow[disabled] { opacity: 0.35; cursor: default; }
+    @@media (max-width: 1024px) { .hc-prod-arrow { display: none; } }
+
+    /* ---------- EMPTY STATE ---------- */
+    .hc-empty { padding: 100px 20px; text-align: center; color: #666; font-size: 14px; }
+    .hc-empty a { color: #111; font-weight: 700; text-decoration: underline; }
+
+    /* Focus & Reduced motion */
+    .hc-hero a:focus-visible, .hc-slide-link:focus-visible, .hc-tile-link:focus-visible,
+    .hc-products-link:focus-visible, .hc-arrow:focus-visible, .hc-prod-arrow:focus-visible, .hc-dots button:focus-visible {
+        outline: 2px solid #111; outline-offset: 3px;
+    }
+    @@media (prefers-reduced-motion: reduce) {
+        .hc-slider-track, .hc-prod-track { scroll-behavior: auto; }
     }
 </style>
 
 <script>
     (function () {
-        const sel = document.getElementById('homeSort');
-        const form = document.getElementById('homeSortForm');
-        if (!sel || !form) return;
-        sel.addEventListener('change', () => form.submit());
-    })();
+        var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    (function () {
-        const filterBar = document.querySelector('.filter-bar');
-        const header = document.querySelector('.site-header');
-        if (!filterBar) return;
+        document.querySelectorAll('[data-hc-slider]').forEach(function (slider) {
+            var track = slider.querySelector('.hc-slider-track');
+            if (!track) return;
+            var slides = track.children;
+            var count = slides.length;
+            if (count < 2) return;
 
-        function update() {
-            const visibleHeader = header
-                ? Math.max(0, header.getBoundingClientRect().bottom)
-                : 0;
-            document.documentElement.style.setProperty('--header-h', visibleHeader + 'px');
+            var prev = slider.querySelector('.hc-arrow-prev');
+            var next = slider.querySelector('.hc-arrow-next');
+            var dotsWrap = slider.querySelector('[data-hc-dots]');
+            var index = 0;
+            var timer = null;
+            var paused = false;
 
-            const rect = filterBar.getBoundingClientRect();
-            filterBar.classList.toggle('is-stuck', rect.top <= visibleHeader + 1);
-        }
+            if (dotsWrap) {
+                for (var i = 0; i < count; i++) {
+                    (function (idx) {
+                        var dot = document.createElement('button');
+                        dot.type = 'button';
+                        dot.setAttribute('aria-label', 'Go to slide ' + (idx + 1));
+                        dot.addEventListener('click', function () { go(idx, true); });
+                        dotsWrap.appendChild(dot);
+                    })(i);
+                }
+            }
 
-        window.addEventListener('scroll', update, { passive: true });
-        window.addEventListener('resize', update);
-        window.addEventListener('load', update);
-        update();
-    })();
+            function setActiveDot() {
+                if (!dotsWrap) return;
+                var dots = dotsWrap.children;
+                for (var i = 0; i < dots.length; i++)
+                    dots[i].classList.toggle('is-active', i === index);
+            }
 
-    document.querySelectorAll('.product-card').forEach(card => {
-        card.addEventListener('click', (e) => {
-            if (e.target.closest('.quick-add')) return;
-            window.location.href = card.dataset.href;
+            function go(i, restart) {
+                index = ((i % count) + count) % count;
+                track.scrollTo({ left: slides[index].offsetLeft, behavior: reduce ? 'auto' : 'smooth' });
+                setActiveDot();
+                if (restart) restartTimer();
+            }
+
+            function restartTimer() {
+                if (timer) clearInterval(timer);
+                if (reduce) return;
+                timer = setInterval(function () {
+                    if (!paused && !document.hidden) go(index + 1);
+                }, 5000);
+            }
+
+            if (prev) prev.addEventListener('click', function () { go(index - 1, true); });
+            if (next) next.addEventListener('click', function () { go(index + 1, true); });
+
+            slider.addEventListener('mouseenter', function () { paused = true; });
+            slider.addEventListener('mouseleave', function () { paused = false; });
+            slider.addEventListener('touchstart', function () { paused = true; }, { passive: true });
+            slider.addEventListener('touchend',   function () { paused = false; }, { passive: true });
+
+            var scrollDebounce;
+            track.addEventListener('scroll', function () {
+                clearTimeout(scrollDebounce);
+                scrollDebounce = setTimeout(function () {
+                    var w = track.clientWidth;
+                    var i = Math.round(track.scrollLeft / w);
+                    if (i !== index && i >= 0 && i < count) { index = i; setActiveDot(); }
+                }, 80);
+            }, { passive: true });
+
+            setActiveDot();
+            restartTimer();
         });
-    });
 
-    document.querySelectorAll('.quick-add').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            const card = btn.closest('.product-card');
-            if (card) window.location.href = card.dataset.href;
+        document.querySelectorAll('[data-hc-prods]').forEach(function (wrap) {
+            var track = wrap.querySelector('[data-hc-track]');
+            var prev = wrap.querySelector('.hc-prod-prev');
+            var next = wrap.querySelector('.hc-prod-next');
+            if (!track || !prev || !next) return;
+
+            function step() {
+                var item = track.querySelector('.hc-prod-item');
+                return item ? item.offsetWidth + 16 : 240;
+            }
+            function updateBtns() {
+                prev.disabled = track.scrollLeft <= 4;
+                next.disabled = track.scrollLeft + track.clientWidth >= track.scrollWidth - 4;
+            }
+            prev.addEventListener('click', function () {
+                track.scrollBy({ left: -step(), behavior: reduce ? 'auto' : 'smooth' });
+            });
+            next.addEventListener('click', function () {
+                track.scrollBy({ left: step(), behavior: reduce ? 'auto' : 'smooth' });
+            });
+            track.addEventListener('scroll', updateBtns, { passive: true });
+            window.addEventListener('resize', updateBtns);
+            updateBtns();
         });
-    });
+
+        document.querySelectorAll('.product-card').forEach(function (card) {
+            card.addEventListener('click', function (e) {
+                if (e.target.closest('.quick-add')) return;
+                if (card.dataset.href) window.location.href = card.dataset.href;
+            });
+        });
+        document.querySelectorAll('.quick-add').forEach(function (btn) {
+            btn.addEventListener('click', function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                var card = btn.closest('.product-card');
+                if (card && card.dataset.href) window.location.href = card.dataset.href;
+            });
+        });
+    })();
 </script>
