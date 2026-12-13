@@ -1,10 +1,12 @@
 @model ValousWorld.Web.Models.Entities.HomeBanner
+@using ValousWorld.Web.Models.Entities
 @{
     ViewData["Title"] = Model.HomeBannerId == 0 ? "Add Banner" : "Edit Banner";
     var isEdit = Model.HomeBannerId != 0;
+    var categories = (List<Category>)ViewBag.Categories ?? new List<Category>();
 }
 <div class="container admin-page" style="max-width:760px;">
-    <div class="admin-dashboard-header" style="margin-bottom: 5%;">
+    <div class="admin-dashboard-header">
         <h1>@ViewData["Title"]</h1>
         <a href="/Admin/HomeContent" class="btn-back-website">← BACK</a>
     </div>
@@ -34,9 +36,9 @@
                 DESKTOP IMAGE @(isEdit ? "(leave empty to keep current)" : "*")
             </label>
             <p style="font-size:11px;color:#666;margin:0 0 6px;">
-                Hero/Banner2/Banner3 → Image (1501×624) ya Video (MP4/WebM). Tiles → Image (674×842).
+                Hero/Banner2/Banner3 → 1501×624 (Landscape). Tiles → 674×842 (Portrait).
             </p>
-           <input type="file" name="DesktopFile" accept="image/*,video/mp4,video/webm" />
+            <input type="file" name="DesktopFile" accept="image/*" />
             @if (isEdit && !string.IsNullOrEmpty(Model.DesktopImage))
             {
                 <div style="margin-top:8px;">
@@ -46,12 +48,8 @@
         </div>
 
         <div style="margin-bottom:14px;">
-            <label style="display:block;font-size:12px;font-weight:700;margin-bottom:6px;">
-                MOBILE IMAGE (optional)
-            </label>
-            <p style="font-size:11px;color:#666;margin:0 0 6px;">
-                Only used by Hero/Banner2/Banner3 sliders.
-            </p>
+            <label style="display:block;font-size:12px;font-weight:700;margin-bottom:6px;">MOBILE IMAGE (optional)</label>
+            <p style="font-size:11px;color:#666;margin:0 0 6px;">Only used by Hero/Banner2/Banner3 sliders.</p>
             <input type="file" name="MobileFile" accept="image/*" />
             @if (isEdit && !string.IsNullOrEmpty(Model.MobileImage))
             {
@@ -62,6 +60,41 @@
                     </label>
                 </div>
             }
+        </div>
+
+        <!-- ============================================ -->
+        <!-- LINK TARGET (Section jaisa pattern)          -->
+        <!-- ============================================ -->
+        <div style="margin-bottom:14px;">
+            <label style="display:block;font-size:12px;font-weight:700;margin-bottom:6px;">LINK TARGET</label>
+
+            <select id="linkTargetType" style="width:100%;padding:10px;border:1.5px solid #333;margin-bottom:8px;">
+                <option value="category">Category Page</option>
+                <option value="custom">Custom URL</option>
+                <option value="none">No Link</option>
+            </select>
+
+            <!-- Category dropdown -->
+            <div id="categorySelectWrap" style="display:none;">
+                <select asp-for="CategoryId" id="categorySelect"
+                        style="width:100%;padding:10px;border:1.5px solid #333;">
+                    <option value="">-- Select Category --</option>
+                    @foreach (var cat in categories)
+                    {
+                        <option value="@cat.CategoryId">@cat.Name</option>
+                    }
+                </select>
+                <span asp-validation-for="CategoryId" style="color:#c00;font-size:12px;"></span>
+            </div>
+
+            <!-- Custom URL -->
+            <div id="customUrlWrap" style="display:none;">
+                <input asp-for="LinkUrl" id="customUrlInput" maxlength="300"
+                       placeholder="/shop, /category/5, https://..."
+                       style="width:100%;padding:10px;border:1.5px solid #333;" />
+            </div>
+
+            <input type="hidden" id="hiddenLinkUrl" />
         </div>
 
         <div style="margin-bottom:14px;">
@@ -75,10 +108,6 @@
         <div style="margin-bottom:14px;">
             <label style="display:block;font-size:12px;font-weight:700;margin-bottom:6px;">BUTTON TEXT (optional)</label>
             <input asp-for="ButtonText" maxlength="40" style="width:100%;padding:10px;border:1.5px solid #333;" />
-        </div>
-        <div style="margin-bottom:14px;">
-            <label style="display:block;font-size:12px;font-weight:700;margin-bottom:6px;">LINK URL</label>
-            <input asp-for="LinkUrl" maxlength="300" style="width:100%;padding:10px;border:1.5px solid #333;" />
         </div>
 
         <div style="display:flex;gap:20px;align-items:center;margin-bottom:16px;">
@@ -96,3 +125,35 @@
         </button>
     </form>
 </div>
+
+<script>
+    (function () {
+        var typeSelect = document.getElementById('linkTargetType');
+        var catWrap    = document.getElementById('categorySelectWrap');
+        var customWrap = document.getElementById('customUrlWrap');
+        var catSelect  = document.getElementById('categorySelect');
+        var customInput = document.getElementById('customUrlInput');
+
+        // Determine initial state from model
+        var initialType = 'none';
+        @if (Model.CategoryId.HasValue)
+        {
+            <text>initialType = 'category';</text>
+        }
+        else if (!string.IsNullOrEmpty(Model.LinkUrl))
+        {
+            <text>initialType = 'custom';</text>
+        }
+
+        typeSelect.value = initialType;
+
+        function toggleWraps() {
+            var type = typeSelect.value;
+            catWrap.style.display    = type === 'category' ? 'block' : 'none';
+            customWrap.style.display = type === 'custom'   ? 'block' : 'none';
+        }
+
+        typeSelect.addEventListener('change', toggleWraps);
+        toggleWraps();
+    })();
+</script>

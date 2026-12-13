@@ -10,6 +10,10 @@
                      && (string.Equals(currentAction, "Login", StringComparison.OrdinalIgnoreCase)
                          || string.Equals(currentAction, "Register", StringComparison.OrdinalIgnoreCase));
 
+    // Check Home page (Index action)
+    var isHomePage = string.Equals(currentController, "Home", StringComparison.OrdinalIgnoreCase)
+                     && string.Equals(currentAction, "Index", StringComparison.OrdinalIgnoreCase);
+
     // Cart count
     int cartCount = 0;
     if (User.Identity?.IsAuthenticated == true && !User.IsInRole("Admin"))
@@ -46,8 +50,8 @@
         /* ============================================================
            LIQUID GLASS HEADER - NO WHITE BG (FULLY FIXED)
            ============================================================ */
-        
-        /* Pura Top section Fixed kar diya taaki white background na dikhe */
+
+        /* Pura Top section Fixed */
         .top-fixed-wrapper {
             position: fixed;
             top: 0; left: 0; width: 100%;
@@ -56,32 +60,39 @@
             flex-direction: column;
         }
 
-        /* Announcement Bar (Marquee) */
+        /* Announcement Bar */
         .announcement-bar {
-            background: rgba(0, 0, 0, 0.7) !important; /* Dark Glass */
+            background: rgba(0, 0, 0, 0.7) !important;
             backdrop-filter: blur(10px);
             -webkit-backdrop-filter: blur(10px);
             color: #fff !important;
             border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
         }
 
-        /* Header Glass Effect */
+        /* Header Glass - 2% Blur */
         .site-header {
-            background: transparent !important; /* White color hata diya */
-            backdrop-filter: blur(20px) saturate(180%) !important;
-            -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
+            background: transparent !important;
+            backdrop-filter: blur(2px) !important;
+            -webkit-backdrop-filter: blur(2px) !important;
             border-bottom: 1px solid rgba(255, 255, 255, 0.15) !important;
             transition: background 0.3s ease;
         }
 
-        /* Body ko thoda grey karo taaki banner ke baad white na dikhe */
+        /* Body Background */
         body {
             background-color: #f4f4f4 !important;
         }
 
-        /* Main ko padding-top do taaki content header ke peeche na chhupe */
+        /* ⚠ FIX: Sab pages pe padding, SIRF Home pe nahi */
+        main {
+            padding-top: 110px;
+        }
         @@media (max-width: 900px) {
-            main { padding-top: 90px; } 
+            main { padding-top: 90px; }
+        }
+        /* Home page pe padding 0 (banner header ke peeche jayega) */
+        body.home-no-padding main {
+            padding-top: 0;
         }
 
         /* ============================================================
@@ -109,16 +120,12 @@
             -webkit-text-stroke: 1.5px #ffffff; 
             text-shadow: 0 2px 5px rgba(0,0,0,0.5); 
         }
-        .brand-logo-text:hover .logo-line-1,
-        .brand-logo-text:hover .logo-line-2 {
-            color: #ffffff;
-        }
 
         /* Desktop Header */
         @@media (min-width: 901px) {
             .site-header .header-inner {
                 position: relative;
-                min-height: 65px;
+                min-height: 80px;
                 display: flex;
                 align-items: center;
                 justify-content: space-between;
@@ -166,7 +173,7 @@
             }
             .site-header .search-box input { width: 100%; border: none; background: transparent; color: #000; }
             .site-header .search-box input::placeholder { color: rgba(0,0,0,0.6); }
-            .site-header .search-box button { background: none; border: none; color: white; cursor: pointer; }
+            .site-header .search-box button { background: none; border: none; color: #000; cursor: pointer; }
 
             .site-header .mobile-search-btn { display: none; }
         }
@@ -175,7 +182,7 @@
         @@media (max-width: 900px) {
             .site-header .header-inner {
                 display: flex; align-items: center; justify-content: space-between;
-                position: relative; min-height: 65px; padding-left: 16px; padding-right: 16px;
+                position: relative; min-height: 60px; padding-left: 16px; padding-right: 16px;
             }
 
             .site-header .brand-logo {
@@ -242,7 +249,7 @@
         .nav-dropdown span { font-size: 13px; font-weight: 500; white-space: nowrap; }
     </style>
 </head>
-<body>
+<body class="@(isHomePage ? "home-no-padding" : "")">
 
     <div class="nav-overlay" onclick="document.body.classList.remove('nav-open')"></div>
 
@@ -264,7 +271,7 @@
 
     <!-- FIXED WRAPPER (Marquee + Header) -->
     <div class="top-fixed-wrapper">
-        <!-- ============ ANNOUNCEMENT BAR ============ -->
+        <!-- ANNOUNCEMENT BAR -->
         <div class="announcement-bar">
             <div class="marquee">
                 @{

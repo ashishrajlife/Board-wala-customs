@@ -80,7 +80,7 @@ namespace ValousWorld.Web.Migrations
 
                     b.HasIndex("UserId", "IsDefault");
 
-                    b.ToTable("Addresses", (string)null);
+                    b.ToTable("Addresses");
                 });
 
             modelBuilder.Entity("ValousWorld.Web.Models.Entities.Announcement", b =>
@@ -112,7 +112,7 @@ namespace ValousWorld.Web.Migrations
 
                     b.HasIndex("IsActive");
 
-                    b.ToTable("Announcements", (string)null);
+                    b.ToTable("Announcements");
                 });
 
             modelBuilder.Entity("ValousWorld.Web.Models.Entities.Cart", b =>
@@ -135,7 +135,7 @@ namespace ValousWorld.Web.Migrations
                     b.HasIndex("UserId")
                         .IsUnique();
 
-                    b.ToTable("Carts", (string)null);
+                    b.ToTable("Carts");
                 });
 
             modelBuilder.Entity("ValousWorld.Web.Models.Entities.CartItem", b =>
@@ -176,7 +176,7 @@ namespace ValousWorld.Web.Migrations
 
                     b.HasIndex("CartId", "ProductId", "Size", "Color");
 
-                    b.ToTable("CartItems", (string)null);
+                    b.ToTable("CartItems");
                 });
 
             modelBuilder.Entity("ValousWorld.Web.Models.Entities.Category", b =>
@@ -200,7 +200,120 @@ namespace ValousWorld.Web.Migrations
                     b.HasIndex("CategoryId")
                         .IsUnique();
 
-                    b.ToTable("Categories", (string)null);
+                    b.ToTable("Categories");
+                });
+
+            modelBuilder.Entity("ValousWorld.Web.Models.Entities.HomeBanner", b =>
+                {
+                    b.Property<int>("HomeBannerId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    b.Property<string>("ButtonText")
+                        .HasMaxLength(40)
+                        .HasColumnType("varchar(40)");
+
+                    b.Property<int?>("CategoryId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("DesktopImage")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("varchar(300)");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("tinyint(1)")
+                        .HasDefaultValue(true);
+
+                    b.Property<string>("LinkUrl")
+                        .HasMaxLength(300)
+                        .HasColumnType("varchar(300)");
+
+                    b.Property<string>("MediaType")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("varchar(10)");
+
+                    b.Property<string>("MobileImage")
+                        .HasMaxLength(300)
+                        .HasColumnType("varchar(300)");
+
+                    b.Property<string>("Placement")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<int>("SortOrder")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
+                    b.Property<string>("Subtitle")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<string>("Title")
+                        .HasMaxLength(120)
+                        .HasColumnType("varchar(120)");
+
+                    b.HasKey("HomeBannerId");
+
+                    b.ToTable("HomeBanners", (string)null);
+                });
+
+            modelBuilder.Entity("ValousWorld.Web.Models.Entities.HomeSection", b =>
+                {
+                    b.Property<int>("HomeSectionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    b.Property<string>("ButtonLink")
+                        .HasMaxLength(300)
+                        .HasColumnType("varchar(300)");
+
+                    b.Property<string>("ButtonText")
+                        .HasMaxLength(40)
+                        .HasColumnType("varchar(40)");
+
+                    b.Property<int?>("CategoryId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("tinyint(1)")
+                        .HasDefaultValue(true);
+
+                    b.Property<int>("ItemCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(10);
+
+                    b.Property<int>("SortOrder")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
+                    b.Property<string>("SourceType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<string>("Subtitle")
+                        .HasMaxLength(160)
+                        .HasColumnType("varchar(160)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("varchar(80)");
+
+                    b.HasKey("HomeSectionId");
+
+                    b.ToTable("HomeSections", (string)null);
                 });
 
             modelBuilder.Entity("ValousWorld.Web.Models.Entities.Order", b =>
@@ -380,7 +493,7 @@ namespace ValousWorld.Web.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("Orders", (string)null);
+                    b.ToTable("Orders");
                 });
 
             modelBuilder.Entity("ValousWorld.Web.Models.Entities.OrderItem", b =>
@@ -430,7 +543,7 @@ namespace ValousWorld.Web.Migrations
 
                     b.HasIndex("ProductId");
 
-                    b.ToTable("OrderItems", (string)null);
+                    b.ToTable("OrderItems");
                 });
 
             modelBuilder.Entity("ValousWorld.Web.Models.Entities.OtpLog", b =>
@@ -472,7 +585,7 @@ namespace ValousWorld.Web.Migrations
 
                     b.HasIndex("Phone");
 
-                    b.ToTable("OtpLogs", (string)null);
+                    b.ToTable("OtpLogs");
                 });
 
             modelBuilder.Entity("ValousWorld.Web.Models.Entities.PaymentAttempt", b =>
@@ -525,7 +638,7 @@ namespace ValousWorld.Web.Migrations
 
                     b.HasIndex("RazorpayPaymentId");
 
-                    b.ToTable("PaymentAttempts", (string)null);
+                    b.ToTable("PaymentAttempts");
                 });
 
             modelBuilder.Entity("ValousWorld.Web.Models.Entities.Product", b =>
@@ -698,7 +811,7 @@ namespace ValousWorld.Web.Migrations
                     b.HasIndex("ProductId")
                         .IsUnique();
 
-                    b.ToTable("Products", (string)null);
+                    b.ToTable("Products");
                 });
 
             modelBuilder.Entity("ValousWorld.Web.Models.Entities.RefreshToken", b =>
@@ -727,7 +840,7 @@ namespace ValousWorld.Web.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("RefreshTokens", (string)null);
+                    b.ToTable("RefreshTokens");
                 });
 
             modelBuilder.Entity("ValousWorld.Web.Models.Entities.Role", b =>
@@ -745,7 +858,7 @@ namespace ValousWorld.Web.Migrations
                     b.HasIndex("RoleName")
                         .IsUnique();
 
-                    b.ToTable("Roles", (string)null);
+                    b.ToTable("Roles");
                 });
 
             modelBuilder.Entity("ValousWorld.Web.Models.Entities.User", b =>
@@ -791,7 +904,7 @@ namespace ValousWorld.Web.Migrations
 
                     b.HasIndex("RoleId");
 
-                    b.ToTable("Users", (string)null);
+                    b.ToTable("Users");
                 });
 
             modelBuilder.Entity("ValousWorld.Web.Models.Entities.WebhookEvent", b =>
@@ -844,7 +957,7 @@ namespace ValousWorld.Web.Migrations
                     b.HasIndex("EventId")
                         .IsUnique();
 
-                    b.ToTable("WebhookEvents", (string)null);
+                    b.ToTable("WebhookEvents");
                 });
 
             modelBuilder.Entity("ValousWorld.Web.Models.Entities.Address", b =>

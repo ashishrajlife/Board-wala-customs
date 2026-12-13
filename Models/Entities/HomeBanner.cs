@@ -27,6 +27,7 @@ namespace ValousWorld.Web.Models.Entities
         public string? Title { get; set; }
         [MaxLength(10)]
         public string MediaType { get; set; } = "image"; // "image" or "video"
+         public int? CategoryId { get; set; }
 
         [MaxLength(40)]
         public string? ButtonText { get; set; }

@@ -31,7 +31,7 @@ html { height: 100%; }
 
 body {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    /* background: var(--white); */
+    background: var(--white);
     color: var(--black);
     font-size: 14px;
     line-height: 1.5;
@@ -45,10 +45,30 @@ body {
     min-height: 100vh;
 }
 
+/* ============================================================
+   ⚠ GLOBAL MAIN PADDING — FIXED HEADER KE LIYE
+   Har page pe header ke neeche se content start hoga.
+   Sirf Home page pe banner header ke peeche jayega (0 padding).
+   ============================================================ */
 main {
     flex: 1 0 auto;
     display: block;
     min-height: 0;
+    padding-top: 110px; /* Fixed header (80px) + Marquee (30px) */
+}
+
+@media (max-width: 900px) {
+    main { padding-top: 90px; }
+}
+
+/* Home page pe padding 0 (banner header ke peeche jayega) */
+body.home-no-padding main {
+    padding-top: 0;
+}
+
+/* Footer ke pehle thoda gap */
+main + .site-footer {
+    margin-top: 0;
 }
 
 a { color: inherit; text-decoration: none; }
@@ -89,42 +109,19 @@ img { max-width: 100%; display: block; }
 }
 
 /* ================= HEADER ================= */
-/* .site-header {
-    background: transparent;
-    border-bottom: none;
-} */
-         /* ============================================================
-           LIQUID GLASS HEADER (FULLY TRANSPARENT)
-           ============================================================ */
-        .site-header {
-            background: transparent !important; 
-            border-bottom: none;
-        }
-
-        /* Announcement bar bhi fully transparent (dark glass look) */
-        .announcement-bar {
-            background: rgba(0, 0, 0, 0.4) !important; 
-            backdrop-filter: blur(15px);
-            -webkit-backdrop-filter: blur(15px);
-            border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
-        }
-
-        /* Body background ko white se hata kar dark ya light grey karo */
-        /* Agar page ke top pe banner hai toh body white dikhegi, isliye body ka background transparent kar do taaki banner hi base bane */
-        /* body {
-            background-color: #f4f4f4 !important; 
-        } */
-        
-        /* IMPORTANT: Main tag ko transparent rakho aur padding-top adjust karo */
-        main {
-            background: transparent !important;
-        }
+.site-header {
+    background: var(--white);
+    border-bottom: 1px solid black;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
 .header-inner {
     width: 100%;
     max-width: var(--container-max);
     margin: 0 auto;
     padding: 0 var(--container-pad);
-    height: 65px;
+    height: 78px;
     display: grid;
     grid-template-columns: 1fr auto 1fr;
     align-items: center;
@@ -213,7 +210,7 @@ img { max-width: 100%; display: block; }
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    color: white;
+    color: var(--black);
     background: none;
     border: none;
     padding: 4px;
@@ -674,7 +671,7 @@ h1 {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
     gap: var(--space-md);
-    margin-top: 5%;
+    margin-top: var(--space-md);
 }
 .dash-card {
     background: var(--white);
@@ -794,7 +791,7 @@ h1 {
     .header-inner {
         grid-template-columns: auto 1fr auto;
         padding: 0 var(--container-pad);
-        height: 65px;
+        height: 50px;
         gap: 8px;
     }
     .menu-toggle { display: inline-flex; }
@@ -869,7 +866,7 @@ h1 {
     .dashboard-grid {
         grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
         gap: var(--space-sm);
-        margin-top: 5%;
+        margin-top: var(--space-sm);
     }
     .dash-card {
         padding: var(--space-sm);
@@ -1127,7 +1124,6 @@ h1 {
     line-height: 1.8;
     color: var(--gray-800);
     background: var(--white);
-    /* Premium Card look with subtle border */
     border: 1px solid var(--gray-200);
     border-radius: 8px;
     padding: 40px 50px;
@@ -1165,7 +1161,6 @@ h1 {
     padding-left: 6px;
 }
 
-/* Mobile */
 @media (max-width: 768px) {
     .legal-page { padding: 30px 16px 60px; }
     .legal-page h1 { font-size: 24px; margin-bottom: 24px; }
