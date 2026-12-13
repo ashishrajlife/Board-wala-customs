@@ -23,4 +23,4 @@ WITH
     RECOVERY,
     STATS = 10;
     
-  
+  dotnet run --launch-profile https
