@@ -1,9 +1,12 @@
+
 using System.Security.Claims;
+
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.Google;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+
 using ValousWorld.Web.Data;
 using ValousWorld.Web.Models.Entities;
 using ValousWorld.Web.Models.ViewModels;
@@ -13,52 +16,71 @@ namespace ValousWorld.Web.Controllers;
 
 public class AuthController : Controller
 {
+    private const string ExternalScheme = "ExternalTemp";
+
     private readonly AppDbContext _db;
     private readonly ITokenService _tokenService;
     private readonly IOtpService _otp;
+    private readonly ILogger<AuthController> _logger;
 
-    public AuthController(AppDbContext db, ITokenService tokenService, IOtpService otp)
+    public AuthController(
+        AppDbContext db,
+        ITokenService tokenService,
+        IOtpService otp,
+        ILogger<AuthController> logger)
     {
         _db = db;
         _tokenService = tokenService;
         _otp = otp;
+        _logger = logger;
     }
 
     // ============================================================
-    // LOGIN (Password) — UNCHANGED
+    // LOGIN
     // ============================================================
+
     [HttpGet]
-    public IActionResult Login() => View();
+    public IActionResult Login()
+    {
+        return View();
+    }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Login(LoginViewModel model)
     {
-        if (!ModelState.IsValid) return View(model);
+        if (!ModelState.IsValid)
+            return View(model);
 
         var identifier = model.EmailOrPhone?.Trim() ?? "";
 
-        // Look up by email OR phone (case-insensitive email)
-        var user = await _db.Users.Include(u => u.Role)
+        var user = await _db.Users
+            .Include(u => u.Role)
             .FirstOrDefaultAsync(u =>
                 u.Email == identifier || u.Phone == identifier);
 
-        if (user == null || !user.IsActive || user.Password != model.Password)
+        if (user == null || !user.IsActive ||
+            user.Password != model.Password)
         {
-            ModelState.AddModelError("", "Invalid email/phone or password.");
+            ModelState.AddModelError(
+                "",
+                "Invalid email/phone or password."
+            );
+
             return View(model);
         }
 
         await SignInUserAsync(user);
 
-        return user.Role!.RoleName == "Admin"
+        return user.Role?.RoleName == "Admin"
             ? RedirectToAction("Dashboard", "Admin")
             : RedirectToAction("Index", "Home");
     }
 
     // ============================================================
-    // REGISTER — Direct (no OTP)
+    // REGISTER
     // ============================================================
+
     [HttpGet]
     public IActionResult Register()
     {
@@ -78,26 +100,49 @@ public class AuthController : Controller
             return View(model);
         }
 
-        if (await _db.Users.AnyAsync(u => u.Email == model.Email))
+        var email = model.Email?.Trim();
+
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            ModelState.AddModelError(nameof(model.Email), "Email is required.");
+            return View(model);
+        }
+
+        if (await _db.Users.AnyAsync(u => u.Email == email))
         {
             ModelState.AddModelError("", "Email already registered.");
             return View(model);
         }
 
-        if (!string.IsNullOrWhiteSpace(model.Phone) &&
-            await _db.Users.AnyAsync(u => u.Phone == model.Phone))
+        var phone = model.Phone?.Trim();
+
+        if (!string.IsNullOrWhiteSpace(phone) &&
+            await _db.Users.AnyAsync(u => u.Phone == phone))
         {
             ModelState.AddModelError("", "Phone number already registered.");
             return View(model);
         }
 
-        var userRole = await _db.Roles.FirstAsync(r => r.RoleName == "User");
+        var userRole = await _db.Roles
+            .FirstOrDefaultAsync(r => r.RoleName == "User");
+
+        if (userRole == null)
+        {
+            _logger.LogError("User role not found in database.");
+
+            ModelState.AddModelError(
+                "",
+                "Registration is temporarily unavailable."
+            );
+
+            return View(model);
+        }
 
         var user = new User
         {
             FullName = model.FullName!,
-            Email = model.Email,
-            Phone = model.Phone,
+            Email = email,
+            Phone = phone,
             Password = model.Password,
             RoleId = userRole.RoleId,
             IsActive = true
@@ -106,21 +151,25 @@ public class AuthController : Controller
         _db.Users.Add(user);
         await _db.SaveChangesAsync();
 
-        user = await _db.Users.Include(u => u.Role)
+        user = await _db.Users
+            .Include(u => u.Role)
             .FirstAsync(u => u.UserId == user.UserId);
 
         await SignInUserAsync(user);
 
         TempData["Success"] = "Account created successfully!";
+
         return RedirectToAction("Index", "Home");
     }
 
-    // Called by register form — sends OTP for phone verification
+    // ============================================================
+    // REGISTER OTP - STEP 1
+    // ============================================================
+
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SendRegisterOtp(RegisterViewModel model)
     {
-        // Validate name/email/phone/password all present
         if (string.IsNullOrWhiteSpace(model.FullName) ||
             string.IsNullOrWhiteSpace(model.Email) ||
             string.IsNullOrWhiteSpace(model.Phone) ||
@@ -136,44 +185,50 @@ public class AuthController : Controller
             return View("Register", model);
         }
 
-        // Check duplicates
-        if (await _db.Users.AnyAsync(u => u.Email == model.Email))
+        var email = model.Email.Trim();
+        var phone = model.Phone.Trim();
+
+        if (await _db.Users.AnyAsync(u => u.Email == email))
         {
             ModelState.AddModelError("", "Email already registered.");
             return View("Register", model);
         }
 
-        if (await _db.Users.AnyAsync(u => u.Phone == model.Phone))
+        if (await _db.Users.AnyAsync(u => u.Phone == phone))
         {
             ModelState.AddModelError("", "Phone number already registered.");
             return View("Register", model);
         }
 
-        // Send OTP
-        var (success, error) = await _otp.SendOtpAsync(model.Phone, "Register");
+        var (success, error) = await _otp.SendOtpAsync(phone, "Register");
 
         if (!success)
         {
-            ModelState.AddModelError("", error ?? "Failed to send OTP.");
+            ModelState.AddModelError(
+                "",
+                error ?? "Failed to send OTP."
+            );
+
             return View("Register", model);
         }
 
-        // Save form data in TempData (so OTP page can use it)
         TempData["Reg_FullName"] = model.FullName;
-        TempData["Reg_Email"] = model.Email;
-        TempData["Reg_Phone"] = model.Phone;
+        TempData["Reg_Email"] = email;
+        TempData["Reg_Phone"] = phone;
         TempData["Reg_Password"] = model.Password;
 
         return RedirectToAction(nameof(VerifyRegisterOtp));
     }
 
     // ============================================================
-    // REGISTER — Step 2: OTP verification
+    // REGISTER OTP - STEP 2
     // ============================================================
+
     [HttpGet]
     public IActionResult VerifyRegisterOtp()
     {
         var phone = TempData["Reg_Phone"] as string;
+
         if (string.IsNullOrEmpty(phone))
             return RedirectToAction(nameof(Register));
 
@@ -183,6 +238,7 @@ public class AuthController : Controller
         TempData.Keep("Reg_Password");
 
         ViewBag.Phone = phone;
+
         return View();
     }
 
@@ -195,32 +251,56 @@ public class AuthController : Controller
         var email = TempData["Reg_Email"] as string;
         var password = TempData["Reg_Password"] as string;
 
-        if (string.IsNullOrEmpty(phone) || string.IsNullOrEmpty(email))
+        if (string.IsNullOrEmpty(phone) ||
+            string.IsNullOrEmpty(email) ||
+            string.IsNullOrEmpty(password))
+        {
             return RedirectToAction(nameof(Register));
+        }
 
         TempData.Keep("Reg_FullName");
         TempData.Keep("Reg_Email");
         TempData.Keep("Reg_Phone");
         TempData.Keep("Reg_Password");
 
-        var (success, error) = await _otp.VerifyOtpAsync(phone, otp, "Register");
+        var (success, error) =
+            await _otp.VerifyOtpAsync(phone, otp, "Register");
 
         if (!success)
         {
-            ModelState.AddModelError("", error ?? "Invalid OTP.");
+            ModelState.AddModelError(
+                "",
+                error ?? "Invalid OTP."
+            );
+
             ViewBag.Phone = phone;
             return View();
         }
 
-        // Create user
-        var userRole = await _db.Roles.FirstAsync(r => r.RoleName == "User");
+        if (await _db.Users.AnyAsync(u =>
+            u.Email == email || u.Phone == phone))
+        {
+            TempData["Error"] =
+                "Email or phone number is already registered.";
+
+            return RedirectToAction(nameof(Register));
+        }
+
+        var userRole = await _db.Roles
+            .FirstOrDefaultAsync(r => r.RoleName == "User");
+
+        if (userRole == null)
+        {
+            TempData["Error"] = "Registration is temporarily unavailable.";
+            return RedirectToAction(nameof(Register));
+        }
 
         var user = new User
         {
             FullName = fullName!,
             Email = email,
             Phone = phone,
-            Password = password,     // plain text as per your choice
+            Password = password,
             RoleId = userRole.RoleId,
             IsActive = true
         };
@@ -228,43 +308,417 @@ public class AuthController : Controller
         _db.Users.Add(user);
         await _db.SaveChangesAsync();
 
-        // Reload with Role
-        user = await _db.Users.Include(u => u.Role)
+        user = await _db.Users
+            .Include(u => u.Role)
             .FirstAsync(u => u.UserId == user.UserId);
 
-        // Auto-login
         await SignInUserAsync(user);
 
         TempData["Success"] = "Account created successfully!";
+
+        return RedirectToAction("Index", "Home");
+    }
+
+    // ============================================================
+    // GOOGLE LOGIN - STEP 1
+    // ============================================================
+
+    [HttpGet]
+    public IActionResult GoogleLogin(string? returnUrl = null)
+    {
+        if (!string.IsNullOrEmpty(returnUrl) &&
+            !Url.IsLocalUrl(returnUrl))
+        {
+            returnUrl = null;
+        }
+
+        var redirectUrl = Url.Action(
+            nameof(GoogleCallback),
+            "Auth",
+            new { returnUrl }
+        );
+
+        var properties = new AuthenticationProperties
+        {
+            RedirectUri = redirectUrl
+        };
+
+        return Challenge(
+            properties,
+            GoogleDefaults.AuthenticationScheme
+        );
+    }
+
+    // ============================================================
+    // GOOGLE CALLBACK - STEP 2
+    // ============================================================
+
+    [HttpGet]
+    public async Task<IActionResult> GoogleCallback(
+        string? returnUrl = null)
+    {
+        try
+        {
+            if (!string.IsNullOrEmpty(returnUrl) &&
+                !Url.IsLocalUrl(returnUrl))
+            {
+                returnUrl = null;
+            }
+
+            // Read existing Google authentication ticket.
+            // Do not overwrite the ExternalTemp cookie here.
+
+            var result = await HttpContext.AuthenticateAsync(
+                ExternalScheme
+            );
+
+            if (!result.Succeeded || result.Principal == null)
+            {
+                _logger.LogWarning(
+                    "Google external authentication ticket not found."
+                );
+
+                TempData["Error"] =
+                    "Google login session expired. Please try again.";
+
+                return RedirectToAction(nameof(Login));
+            }
+
+            var principal = result.Principal;
+
+            var email =
+                principal.FindFirstValue(ClaimTypes.Email)
+                ?? principal.FindFirstValue("email");
+
+            var googleName =
+                principal.FindFirstValue(ClaimTypes.Name)
+                ?? principal.FindFirstValue("name");
+
+            if (string.IsNullOrWhiteSpace(email))
+            {
+                await HttpContext.SignOutAsync(ExternalScheme);
+
+                TempData["Error"] =
+                    "Google did not provide an email address.";
+
+                return RedirectToAction(nameof(Login));
+            }
+
+            email = email.Trim();
+
+            // Find existing account.
+
+            var user = await _db.Users
+                .Include(u => u.Role)
+                .FirstOrDefaultAsync(u => u.Email == email);
+
+            // EXISTING USER
+
+            if (user != null)
+            {
+                if (!user.IsActive)
+                {
+                    await HttpContext.SignOutAsync(ExternalScheme);
+
+                    TempData["Error"] =
+                        "Your account is inactive. Please contact support.";
+
+                    return RedirectToAction(nameof(Login));
+                }
+
+                // Existing Google account with incomplete profile.
+                if (string.IsNullOrWhiteSpace(user.Password))
+                {
+                    TempData["GoogleReturnUrl"] = returnUrl;
+
+                    return RedirectToAction(nameof(CompleteProfile));
+                }
+
+                // Existing account - direct login.
+
+                await SignInUserAsync(user);
+
+                await HttpContext.SignOutAsync(ExternalScheme);
+
+                if (!string.IsNullOrEmpty(returnUrl))
+                    return Redirect(returnUrl);
+
+                return user.Role?.RoleName == "Admin"
+                    ? RedirectToAction("Dashboard", "Admin")
+                    : RedirectToAction("Index", "Home");
+            }
+
+            // NEW USER - COMPLETE PROFILE
+
+            TempData["GoogleReturnUrl"] = returnUrl;
+
+            ViewBag.GoogleName = googleName;
+
+            return RedirectToAction(nameof(CompleteProfile));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(
+                ex,
+                "Google authentication callback failed."
+            );
+
+            await HttpContext.SignOutAsync(ExternalScheme);
+
+            TempData["Error"] =
+                "Unable to complete Google login. Please try again.";
+
+            return RedirectToAction(nameof(Login));
+        }
+    }
+
+    // ============================================================
+    // GOOGLE COMPLETE PROFILE - GET
+    // ============================================================
+
+    [HttpGet]
+    public async Task<IActionResult> CompleteProfile()
+    {
+        var result = await HttpContext.AuthenticateAsync(
+            ExternalScheme
+        );
+
+        if (!result.Succeeded || result.Principal == null)
+        {
+            TempData["Error"] =
+                "Google session expired. Please sign in again.";
+
+            return RedirectToAction(nameof(Login));
+        }
+
+        var email =
+            result.Principal.FindFirstValue(ClaimTypes.Email)
+            ?? result.Principal.FindFirstValue("email");
+
+        var name =
+            result.Principal.FindFirstValue(ClaimTypes.Name)
+            ?? result.Principal.FindFirstValue("name");
+
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            return RedirectToAction(nameof(Login));
+        }
+
+        var user = await _db.Users
+            .FirstOrDefaultAsync(u => u.Email == email);
+
+        var model = new CompleteProfileViewModel
+        {
+            Email = email,
+            FullName = user?.FullName
+                ?? name
+                ?? email.Split('@')[0]
+        };
+
+        ViewBag.ReturnUrl = TempData.Peek("GoogleReturnUrl");
+
+        return View(model);
+    }
+
+    // ============================================================
+    // GOOGLE COMPLETE PROFILE - POST
+    // ============================================================
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CompleteProfile(
+        CompleteProfileViewModel model)
+    {
+        var result = await HttpContext.AuthenticateAsync(
+            ExternalScheme
+        );
+
+        if (!result.Succeeded || result.Principal == null)
+        {
+            TempData["Error"] =
+                "Google session expired. Please sign in again.";
+
+            return RedirectToAction(nameof(Login));
+        }
+
+        var email =
+            result.Principal.FindFirstValue(ClaimTypes.Email)
+            ?? result.Principal.FindFirstValue("email");
+
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            await HttpContext.SignOutAsync(ExternalScheme);
+
+            return RedirectToAction(nameof(Login));
+        }
+
+        email = email.Trim();
+
+        if (!ModelState.IsValid)
+        {
+            ViewBag.ReturnUrl = TempData.Peek("GoogleReturnUrl");
+            return View(model);
+        }
+
+        var phone = model.Phone?.Trim();
+
+        if (string.IsNullOrWhiteSpace(phone))
+        {
+            ModelState.AddModelError(
+                nameof(model.Phone),
+                "Phone number is required."
+            );
+
+            return View(model);
+        }
+
+        // Find account again to avoid duplicate account creation.
+
+        var existingUser = await _db.Users
+            .Include(u => u.Role)
+            .FirstOrDefaultAsync(u => u.Email == email);
+
+        if (existingUser != null && !existingUser.IsActive)
+        {
+            await HttpContext.SignOutAsync(ExternalScheme);
+
+            TempData["Error"] = "Your account is inactive.";
+
+            return RedirectToAction(nameof(Login));
+        }
+
+        // Phone must not belong to another account.
+
+        var phoneExists = await _db.Users.AnyAsync(u =>
+            u.Phone == phone &&
+            (existingUser == null ||
+             u.UserId != existingUser.UserId));
+
+        if (phoneExists)
+        {
+            ModelState.AddModelError(
+                nameof(model.Phone),
+                "Phone number is already registered."
+            );
+
+            ViewBag.ReturnUrl = TempData.Peek("GoogleReturnUrl");
+            return View(model);
+        }
+
+        // New account or existing incomplete Google account.
+
+        if (existingUser == null)
+        {
+            var userRole = await _db.Roles
+                .FirstOrDefaultAsync(r => r.RoleName == "User");
+
+            if (userRole == null)
+            {
+                _logger.LogError("User role not found.");
+
+                ModelState.AddModelError(
+                    "",
+                    "Registration is temporarily unavailable."
+                );
+
+                return View(model);
+            }
+
+            var user = new User
+            {
+                FullName = model.FullName?.Trim()
+                    ?? email.Split('@')[0],
+
+                Email = email,
+                Phone = phone,
+                Password = model.Password,
+                RoleId = userRole.RoleId,
+                IsActive = true
+            };
+
+            _db.Users.Add(user);
+            await _db.SaveChangesAsync();
+
+            existingUser = await _db.Users
+                .Include(u => u.Role)
+                .FirstAsync(u => u.UserId == user.UserId);
+        }
+        else
+        {
+            // Update existing incomplete Google account.
+            // Do not create a duplicate user.
+
+            existingUser.FullName = model.FullName?.Trim()
+                ?? existingUser.FullName;
+
+            existingUser.Phone = phone;
+
+            if (!string.IsNullOrWhiteSpace(model.Password))
+            {
+                existingUser.Password = model.Password;
+            }
+
+            await _db.SaveChangesAsync();
+
+            existingUser = await _db.Users
+                .Include(u => u.Role)
+                .FirstAsync(u => u.UserId == existingUser.UserId);
+        }
+
+        // Final application login.
+
+        await SignInUserAsync(existingUser);
+
+        // Clear temporary Google authentication.
+
+        await HttpContext.SignOutAsync(ExternalScheme);
+
+        var savedReturnUrl =
+            TempData["GoogleReturnUrl"] as string;
+
+        TempData["Success"] =
+            "Your account is ready! Welcome to ValousWorld.";
+
+        if (!string.IsNullOrEmpty(savedReturnUrl) &&
+            Url.IsLocalUrl(savedReturnUrl))
+        {
+            return Redirect(savedReturnUrl);
+        }
+
         return RedirectToAction("Index", "Home");
     }
 
     // ============================================================
     // LOGOUT
     // ============================================================
+
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> Logout()
     {
-        // 1. Main auth cookie clear
-        await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        await HttpContext.SignOutAsync(
+            CookieAuthenticationDefaults.AuthenticationScheme
+        );
 
-        // 2. Temp external cookie clear (Google profile-complete flow ke liye)
-        await HttpContext.SignOutAsync("ExternalTemp");
+        await HttpContext.SignOutAsync(ExternalScheme);
 
-        // 3. JWT cookies clear (agar use ho rahe hain)
         Response.Cookies.Delete("access_token");
         Response.Cookies.Delete("refresh_token");
 
-        return RedirectToAction("Login", "Auth");
+        return RedirectToAction(nameof(Login));
     }
 
     // ============================================================
-    // HELPER — Sign in user (cookie + JWT + refresh token)
+    // SIGN IN USER - COOKIE + JWT + REFRESH TOKEN
     // ============================================================
+
     private async Task SignInUserAsync(User user)
     {
-        var accessToken = _tokenService.GenerateAccessToken(user);
-        var refreshToken = _tokenService.GenerateRefreshToken();
+        var accessToken =
+            _tokenService.GenerateAccessToken(user);
+
+        var refreshToken =
+            _tokenService.GenerateRefreshToken();
 
         _db.RefreshTokens.Add(new RefreshToken
         {
@@ -272,199 +726,76 @@ public class AuthController : Controller
             Token = refreshToken,
             ExpiryDate = DateTime.UtcNow.AddDays(7)
         });
+
         await _db.SaveChangesAsync();
 
-        Response.Cookies.Append("access_token", accessToken, new CookieOptions
-        {
-            HttpOnly = true,
-            Secure = true,
-            SameSite = SameSiteMode.Strict,
-            Expires = DateTime.UtcNow.AddHours(1)
-        });
-        Response.Cookies.Append("refresh_token", refreshToken, new CookieOptions
-        {
-            HttpOnly = true,
-            Secure = true,
-            SameSite = SameSiteMode.Strict,
-            Expires = DateTime.UtcNow.AddDays(7)
-        });
+        Response.Cookies.Append(
+            "access_token",
+            accessToken,
+            new CookieOptions
+            {
+                HttpOnly = true,
+                Secure = true,
+                SameSite = SameSiteMode.Strict,
+                Expires = DateTimeOffset.UtcNow.AddHours(1),
+                Path = "/"
+            }
+        );
+
+        Response.Cookies.Append(
+            "refresh_token",
+            refreshToken,
+            new CookieOptions
+            {
+                HttpOnly = true,
+                Secure = true,
+                SameSite = SameSiteMode.Strict,
+                Expires = DateTimeOffset.UtcNow.AddDays(7),
+                Path = "/"
+            }
+        );
 
         var claims = new List<Claim>
         {
-            new(ClaimTypes.NameIdentifier, user.UserId.ToString()),
-            new(ClaimTypes.Name, user.FullName ?? ""),
-            new(ClaimTypes.Role, user.Role?.RoleName ?? "User")
+            new(
+                ClaimTypes.NameIdentifier,
+                user.UserId.ToString()
+            ),
+
+            new(
+                ClaimTypes.Name,
+                user.FullName ?? ""
+            ),
+
+            new(
+                ClaimTypes.Role,
+                user.Role?.RoleName ?? "User"
+            )
         };
 
         if (!string.IsNullOrWhiteSpace(user.Email))
-            claims.Add(new Claim(ClaimTypes.Email, user.Email));
-
-        var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
-        await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme,
-            new ClaimsPrincipal(identity));
-    }
-
-    // ============================================================
-// GOOGLE OAUTH — Step 1
-// ============================================================
-[HttpGet]
-public IActionResult GoogleLogin(string? returnUrl = null)
-{
-    var redirectUrl = Url.Action(nameof(GoogleCallback), "Auth", new { returnUrl });
-    var properties = new AuthenticationProperties { RedirectUri = redirectUrl };
-    return Challenge(properties, GoogleDefaults.AuthenticationScheme);
-}
-
-// ============================================================
-// GOOGLE OAUTH — Step 2 (callback)
-// ============================================================
-
-[HttpGet]
-public async Task<IActionResult> CompleteProfile()
-{
-    var result = await HttpContext.AuthenticateAsync("ExternalTemp");
-    if (!result.Succeeded || result.Principal == null)
-        return RedirectToAction(nameof(Login));
-
-    var email = result.Principal.FindFirstValue(ClaimTypes.Email);
-    var name  = result.Principal.FindFirstValue(ClaimTypes.Name);
-
-    if (string.IsNullOrWhiteSpace(email))
-        return RedirectToAction(nameof(Login));
-
-    return View(new CompleteProfileViewModel
-    {
-        Email    = email,
-        FullName = name ?? email.Split('@')[0]
-    });
-}
-
-[HttpPost]
-[ValidateAntiForgeryToken]
-public async Task<IActionResult> CompleteProfile(CompleteProfileViewModel model)
-{
-    var result = await HttpContext.AuthenticateAsync("ExternalTemp");
-    if (!result.Succeeded || result.Principal == null)
-        return RedirectToAction(nameof(Login));
-
-    var email = result.Principal.FindFirstValue(ClaimTypes.Email);
-    if (string.IsNullOrWhiteSpace(email))
-        return RedirectToAction(nameof(Login));
-
-    if (!ModelState.IsValid)
-        return View(model);
-
-    // Duplicate checks (email temp cookie se aa raha hai, override mat karo)
-    if (await _db.Users.AnyAsync(u => u.Phone == model.Phone))
-    {
-        ModelState.AddModelError(nameof(model.Phone), "Phone already registered.");
-        return View(model);
-    }
-    if (await _db.Users.AnyAsync(u => u.Email == model.Email && u.Email != email))
-    {
-        ModelState.AddModelError(nameof(model.Email), "Email already registered.");
-        return View(model);
-    }
-
-    var userRole = await _db.Roles.FirstAsync(r => r.RoleName == "User");
-
-    var user = new User
-    {
-        FullName = model.FullName,
-        Email    = email,                 // Google email hi rakho (safe)
-        Phone    = model.Phone,
-        Password = model.Password,        // ab password set hai
-        RoleId   = userRole.RoleId,
-        IsActive = true
-    };
-
-    _db.Users.Add(user);
-    await _db.SaveChangesAsync();
-
-    user = await _db.Users.Include(u => u.Role)
-        .FirstAsync(u => u.UserId == user.UserId);
-
-    await SignInUserAsync(user);                         // ab main cookie
-    await HttpContext.SignOutAsync("ExternalTemp");      // temp cookie clear
-
-    TempData["Success"] = "Account ready! Welcome.";
-    return RedirectToAction("Index", "Home");
-}
-
-
-[HttpGet]
-public async Task<IActionResult> GoogleCallback(string? returnUrl = null)
-{
-    // Ab Google ki jagah temp cookie se authenticate karo
-    var result = await HttpContext.AuthenticateAsync("ExternalTemp");
-    if (!result.Succeeded || result.Principal == null)
-    {
-        TempData["Error"] = "Google login failed. Please try again.";
-        return RedirectToAction(nameof(Login));
-    }
-
-    var email = result.Principal.FindFirstValue(ClaimTypes.Email);
-    var name  = result.Principal.FindFirstValue(ClaimTypes.Name);
-
-    if (string.IsNullOrWhiteSpace(email))
-    {
-        TempData["Error"] = "Google did not return an email address.";
-        await HttpContext.SignOutAsync("ExternalTemp");
-        return RedirectToAction(nameof(Login));
-    }
-
-    var user = await _db.Users.Include(u => u.Role)
-        .FirstOrDefaultAsync(u => u.Email == email);
-
-    // ---------- NAYA USER ----------
-    if (user == null)
-    {
-        // Temp cookie me identity rakho, profile page pe bhejo
-        var tempClaims = new List<Claim>
         {
-            new(ClaimTypes.Email, email),
-            new(ClaimTypes.Name, string.IsNullOrWhiteSpace(name) ? email.Split('@')[0] : name)
-        };
-        var tempIdentity = new ClaimsIdentity(tempClaims, "ExternalTemp");
-        await HttpContext.SignInAsync("ExternalTemp", new ClaimsPrincipal(tempIdentity));
+            claims.Add(
+                new Claim(ClaimTypes.Email, user.Email)
+            );
+        }
 
-        // Main app cookie abhi mat do — profile complete hone ke baad milegi
-        return RedirectToAction(nameof(CompleteProfile));
+        var identity = new ClaimsIdentity(
+            claims,
+            CookieAuthenticationDefaults.AuthenticationScheme
+        );
+
+        var principal = new ClaimsPrincipal(identity);
+
+        await HttpContext.SignInAsync(
+            CookieAuthenticationDefaults.AuthenticationScheme,
+            principal,
+            new AuthenticationProperties
+            {
+                IsPersistent = true,
+                ExpiresUtc = DateTimeOffset.UtcNow.AddHours(1),
+                AllowRefresh = true
+            }
+        );
     }
-
-    // ---------- EXISTING USER ----------
-    if (!user.IsActive)
-    {
-        TempData["Error"] = "Your account is inactive.";
-        await HttpContext.SignOutAsync("ExternalTemp");
-        return RedirectToAction(nameof(Login));
-    }
-
-    // Agar existing user ka password null hai (pehle Google se bana tha,
-    // profile complete nahi hui) — usko bhi profile pe bhejo
-    if (string.IsNullOrWhiteSpace(user.Password))
-    {
-        var tempClaims = new List<Claim>
-        {
-            new(ClaimTypes.Email, email),
-            new(ClaimTypes.Name, user.FullName ?? email.Split('@')[0]),
-            new(ClaimTypes.NameIdentifier, user.UserId.ToString())
-        };
-        var tempIdentity = new ClaimsIdentity(tempClaims, "ExternalTemp");
-        await HttpContext.SignInAsync("ExternalTemp", new ClaimsPrincipal(tempIdentity));
-        return RedirectToAction(nameof(CompleteProfile));
-    }
-
-    // Sab theek — login karo
-    await SignInUserAsync(user);
-    await HttpContext.SignOutAsync("ExternalTemp");   // temp cookie clear
-
-    if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
-        return Redirect(returnUrl);
-
-    return user.Role!.RoleName == "Admin"
-        ? RedirectToAction("Dashboard", "Admin")
-        : RedirectToAction("Index", "Home");
-}
-
 }

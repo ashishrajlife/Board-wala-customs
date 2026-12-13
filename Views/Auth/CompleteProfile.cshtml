@@ -1,36 +1,113 @@
+
 @model ValousWorld.Web.Models.ViewModels.CompleteProfileViewModel
-@{ ViewData["Title"] = "Complete your profile"; }
+
+@{
+    ViewData["Title"] = "Complete your profile";
+}
 
 <div class="auth-card">
+
     <h2>Complete your profile</h2>
-    <p class="muted">Google se aaye ho — bas ek step aur. Phone aur password daalo, phir email/password se bhi login kar sakte ho.</p>
 
-    <form asp-action="CompleteProfile" method="post">
+    <p class="muted">
+        Google se aaye ho — bas ek step aur.
+        Phone aur password daalo, phir email/password
+        se bhi login kar sakte ho.
+    </p>
+
+    <form asp-controller="Auth"
+          asp-action="CompleteProfile"
+          method="post">
+
         @Html.AntiForgeryToken()
-        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
 
-        <label>Full Name *</label>
-        <input asp-for="FullName" required />
-        <span asp-validation-for="FullName" class="text-danger"></span>
+        <div asp-validation-summary="ModelOnly"
+             class="text-danger">
+        </div>
 
-        <label>Email (Google)</label>
-        <input asp-for="Email" readonly />
-        <span asp-validation-for="Email" class="text-danger"></span>
+        <!-- FULL NAME -->
+        <label asp-for="FullName">Full Name *</label>
 
-        <label>Phone *</label>
-        <input asp-for="Phone" type="tel" maxlength="10" required />
-        <span asp-validation-for="Phone" class="text-danger"></span>
+        <input asp-for="FullName"
+               type="text"
+               placeholder="Enter your full name"
+               required
+               autocomplete="name" />
 
-        <label>Password *</label>
-        <input asp-for="Password" type="password" required />
-        <span asp-validation-for="Password" class="text-danger"></span>
+        <span asp-validation-for="FullName"
+              class="text-danger">
+        </span>
 
-        <label>Confirm Password *</label>
-        <input asp-for="ConfirmPassword" type="password" required />
-        <span asp-validation-for="ConfirmPassword" class="text-danger"></span>
+        <!-- EMAIL -->
+        <label asp-for="Email">Email (Google)</label>
 
-        <button type="submit" class="btn-primary" style="width:100%; margin-top:20px; padding:14px;">
+        <input asp-for="Email"
+               type="email"
+               readonly
+               autocomplete="email" />
+
+        <span asp-validation-for="Email"
+              class="text-danger">
+        </span>
+
+        <!-- PHONE -->
+        <label asp-for="Phone">Phone Number *</label>
+
+        <input asp-for="Phone"
+               type="tel"
+               placeholder="Enter 10 digit mobile number"
+               maxlength="10"
+               minlength="10"
+               pattern="[0-9]{10}"
+               inputmode="numeric"
+               required
+               autocomplete="tel" />
+
+        <span asp-validation-for="Phone"
+              class="text-danger">
+        </span>
+
+        <!-- PASSWORD -->
+        <label asp-for="Password">Create Password *</label>
+
+        <input asp-for="Password"
+               type="password"
+               placeholder="Create your password"
+               required
+               autocomplete="new-password" />
+
+        <span asp-validation-for="Password"
+              class="text-danger">
+        </span>
+
+        <!-- CONFIRM PASSWORD -->
+        <label asp-for="ConfirmPassword">
+            Confirm Password *
+        </label>
+
+        <input asp-for="ConfirmPassword"
+               type="password"
+               placeholder="Confirm your password"
+               required
+               autocomplete="new-password" />
+
+        <span asp-validation-for="ConfirmPassword"
+              class="text-danger">
+        </span>
+
+        <!-- SUBMIT -->
+        <button type="submit"
+                class="btn-primary"
+                style="width:100%; margin-top:20px; padding:14px;">
+
             FINISH & LOGIN
+
         </button>
+
     </form>
+
 </div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
