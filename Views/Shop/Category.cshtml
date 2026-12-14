@@ -3,22 +3,189 @@
     var cat = ViewBag.Category as ValousWorld.Web.Models.Entities.Category;
     ViewData["Title"] = cat?.Name ?? "Category";
     ViewData["Breadcrumb"] = Html.Raw($"<a href='/'>Home</a> / <span>{cat?.Name}</span>");
+
+    // Extract all unique sizes & colors
+    var allSizes = Model
+        .Where(p => !string.IsNullOrWhiteSpace(p.Sizes))
+        .SelectMany(p => p.Sizes!.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        .Select(s => s.ToUpper())
+        .Distinct()
+        .OrderBy(s => s.Length).ThenBy(s => s)
+        .ToList();
+
+    var allColors = Model
+        .Where(p => !string.IsNullOrWhiteSpace(p.Colors))
+        .SelectMany(p => p.Colors!.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        .Select(c => c.Trim())
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .OrderBy(c => c)
+        .ToList();
+
+    // Price range
+    var minPrice = Model.Any() ? Model.Min(p => p.MRP) : 0;
+    var maxPrice = Model.Any() ? Model.Max(p => p.MRP) : 0;
+
+    // All brands
+    var allBrands = Model
+        .Where(p => !string.IsNullOrWhiteSpace(p.Brand))
+        .Select(p => p.Brand!.Trim())
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .OrderBy(b => b)
+        .ToList();
 }
+ 
+  <div class="category-layout">
 
-<div class="filter-bar">
-    <div class="container filter-inner">
-        <div class="filter-left">FILTER AND SORT</div>
-        <div class="filter-right">
-            <span class="product-count">@Model.Count PRODUCTS</span>
+    <!-- ============================================================ -->
+    <!-- FILTER SIDEBAR (Fixed Left) -->
+    <!-- ============================================================ -->
+    <aside class="filter-sidebar" id="filterSidebar">
+        <div class="filter-sidebar-header">
+            <h2>Filters</h2>
+            <button type="button" class="filter-close-btn" id="closeFilterSidebar" aria-label="Close filters">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
         </div>
-    </div>
-</div>
 
-<section class="products-section">
-    <div class="container">
+        <form method="get" action="/category/@cat.CategoryId" id="filterForm">
+
+            <!-- SORT -->
+            <div class="filter-block">
+                <h3 class="filter-title">Sort By</h3>
+                <select name="sort" class="filter-select" onchange="this.form.submit()">
+                    <option value="">Newest First</option>
+                    <option value="price-asc">Price: Low to High</option>
+                    <option value="price-desc">Price: High to Low</option>
+                    <option value="newest">Newest</option>
+                    <option value="featured">Featured</option>
+                    <option value="best-selling">Best Selling</option>
+                </select>
+            </div>
+
+            <!-- PRICE RANGE -->
+            <div class="filter-block">
+                <h3 class="filter-title">Price Range</h3>
+                <div class="filter-price-inputs">
+                    <input type="number" name="minPrice" placeholder="Min" value="@ViewBag.MinPrice" class="filter-input" />
+                    <span>—</span>
+                    <input type="number" name="maxPrice" placeholder="Max" value="@ViewBag.MaxPrice" class="filter-input" />
+                </div>
+                <p class="filter-hint">Range: Rs.@minPrice.ToString("0") — Rs.@maxPrice.ToString("0")</p>
+            </div>
+
+            <!-- DISCOUNT -->
+            <div class="filter-block">
+                <h3 class="filter-title">Discount</h3>
+                <div class="filter-checkbox-list">
+                    @foreach (var disc in new[] { 10, 20, 30, 40, 50, 60 })
+                    {
+                        var isChecked = ViewBag.MinDiscount == disc;
+                        <label class="filter-check">
+                            <input type="radio" name="minDiscount" value="@disc" checked="@isChecked" />
+                            <span>@disc% or more</span>
+                        </label>
+                    }
+                </div>
+            </div>
+
+            <!-- SIZES -->
+            @if (allSizes.Count > 0)
+            {
+                <div class="filter-block">
+                    <h3 class="filter-title">Sizes</h3>
+                    <div class="filter-chip-list">
+                        @foreach (var s in allSizes)
+                        {
+                            var selected = (ViewBag.SelectedSizes as string ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries).Contains(s);
+                            <label class="filter-chip">
+                                <input type="checkbox" name="sizes" value="@s" checked="@selected" />
+                                <span>@s</span>
+                            </label>
+                        }
+                    </div>
+                </div>
+            }
+
+            <!-- COLORS -->
+            @if (allColors.Count > 0)
+            {
+                <div class="filter-block">
+                    <h3 class="filter-title">Colors</h3>
+                    <div class="filter-chip-list">
+                        @foreach (var c in allColors)
+                        {
+                            var selected = (ViewBag.SelectedColors as string ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries).Contains(c, StringComparer.OrdinalIgnoreCase);
+                            <label class="filter-chip filter-chip-color">
+                                <input type="checkbox" name="colors" value="@c" checked="@selected" />
+                                <span>@c</span>
+                            </label>
+                        }
+                    </div>
+                </div>
+            }
+
+            <!-- BRANDS -->
+            @if (allBrands.Count > 0)
+            {
+                <div class="filter-block">
+                    <h3 class="filter-title">Brands</h3>
+                    <div class="filter-checkbox-list">
+                        @foreach (var b in allBrands)
+                        {
+                            <label class="filter-check">
+                                <input type="checkbox" name="brands" value="@b" />
+                                <span>@b</span>
+                            </label>
+                        }
+                    </div>
+                </div>
+            }
+
+            <!-- IN STOCK -->
+            <div class="filter-block">
+                <h3 class="filter-title">Availability</h3>
+                <label class="filter-check">
+                    <input type="checkbox" name="inStock" value="true" checked="@(ViewBag.InStock == true)" />
+                    <span>In Stock Only</span>
+                </label>
+            </div>
+
+            <!-- ACTIONS -->
+            <div class="filter-actions">
+                <button type="submit" class="filter-apply-btn">Apply Filters</button>
+                <a href="/category/@cat.CategoryId" class="filter-clear-btn">Clear All</a>
+            </div>
+        </form>
+    </aside>
+
+    <!-- ============================================================ -->
+    <!-- MAIN PRODUCTS AREA -->
+    <!-- ============================================================ -->
+    <main class="category-main" style="margin-top: -130px;">
+        <!-- Top bar (mobile filter toggle + sort) -->
+        <div class="category-topbar">
+            <button type="button" class="filter-toggle-btn" id="openFilterSidebar">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+                Filters
+            </button>
+            <div class="category-info">
+                <h1 class="category-title">@cat?.Name</h1>
+                <span class="product-count">@Model.Count Product@(Model.Count != 1 ? "s" : "")</span>
+            </div>
+            <select name="sort" form="filterForm" class="sort-select-mobile" onchange="document.getElementById('filterForm').submit()">
+                <option value="">Sort: Newest</option>
+                <option value="price-asc">Price ↑</option>
+                <option value="price-desc">Price ↓</option>
+                <option value="featured">Featured</option>
+            </select>
+        </div>
+
+        <!-- Products Grid -->
         @if (!Model.Any())
         {
-            <p style="text-align:center; padding:60px 0; color:#888;">No products in this category yet.</p>
+            <div class="empty-state">
+                <p>No products in this category yet.</p>
+            </div>
         }
         else
         {
@@ -34,12 +201,853 @@
                             <h3>@p.Name</h3>
                             <div class="price-row">
                                 <span class="mrp">Rs.@p.MRP.ToString("0")</span>
-                                <span class="sale"> @(p.SalePrice.HasValue ? p.SalePrice.Value.ToString("0.00") : "")"</span>
+                                @if (p.SalePrice.HasValue && p.SalePrice.Value > 0)
+                                {
+                                    <span class="sale">Rs.@p.SalePrice.Value.ToString("0.00")</span>
+                                }
                             </div>
                         </div>
                     </a>
                 }
             </div>
         }
-    </div>
-</section>
+    </main>
+</div>
+
+<!-- Overlay for mobile -->
+<div class="filter-overlay" id="filterOverlay"></div>
+
+<style>
+
+/* =========================================================
+   VALOUSWORLD - RESPONSIVE CATEGORY PAGE
+========================================================= */
+
+.category-layout,
+.category-layout * {
+    box-sizing: border-box;
+}
+
+.category-layout {
+    width: 100%;
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 28px clamp(16px, 3vw, 42px) 50px;
+    display: grid;
+    grid-template-columns: minmax(230px, 270px) minmax(0, 1fr);
+    gap: clamp(20px, 2.5vw, 36px);
+    align-items: start;
+}
+
+/* =========================================================
+   FILTER SIDEBAR
+========================================================= */
+
+.filter-sidebar {
+    width: 100%;
+    min-width: 0;
+    position: sticky;
+    top: 115px;
+    max-height: calc(100vh - 135px);
+    overflow-y: auto;
+    padding: 22px;
+    background: #fff;
+    border: 1px solid #e8e8e8;
+    border-radius: 10px;
+    scrollbar-width: thin;
+    scrollbar-color: #ccc transparent;
+}
+
+.filter-sidebar::-webkit-scrollbar {
+    width: 5px;
+}
+
+.filter-sidebar::-webkit-scrollbar-thumb {
+    background: #ccc;
+    border-radius: 10px;
+}
+
+.filter-sidebar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 22px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #eaeaea;
+}
+
+.filter-sidebar-header h2 {
+    font-size: 18px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin: 0;
+}
+
+.filter-close-btn {
+    display: none;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 5px;
+}
+
+.filter-block {
+    margin-bottom: 22px;
+    padding-bottom: 19px;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.filter-block:last-of-type {
+    border-bottom: none;
+}
+
+.filter-title {
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: .8px;
+    text-transform: uppercase;
+    margin: 0 0 13px;
+    color: #111;
+}
+
+.filter-select,
+.filter-input {
+    width: 100%;
+    min-width: 0;
+    height: 42px;
+    padding: 9px 11px;
+    border: 1px solid #dedede;
+    border-radius: 5px;
+    font-size: 13px;
+    outline: none;
+    background: #fff;
+    color: #222;
+}
+
+.filter-select:focus,
+.filter-input:focus {
+    border-color: #111;
+}
+
+.filter-price-inputs {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 7px;
+    align-items: center;
+}
+
+.filter-price-inputs span {
+    color: #999;
+    font-weight: 700;
+}
+
+.filter-hint {
+    font-size: 11px;
+    color: #999;
+    margin: 8px 0 0;
+}
+
+.filter-checkbox-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.filter-check {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    line-height: 1.4;
+    color: #333;
+    cursor: pointer;
+    user-select: none;
+}
+
+.filter-check input {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    accent-color: #111;
+    cursor: pointer;
+}
+
+.filter-chip-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.filter-chip {
+    cursor: pointer;
+}
+
+.filter-chip input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.filter-chip span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 35px;
+    padding: 7px 12px;
+    border: 1px solid #dedede;
+    border-radius: 5px;
+    font-size: 12px;
+    font-weight: 600;
+    background: #fff;
+    color: #333;
+    transition: .2s ease;
+}
+
+.filter-chip input:checked + span {
+    background: #111;
+    color: #fff;
+    border-color: #111;
+}
+
+.filter-chip:hover span {
+    border-color: #111;
+}
+
+.filter-chip input:focus-visible + span {
+    outline: 2px solid #777;
+    outline-offset: 2px;
+}
+
+.filter-chip-color span {
+    gap: 6px;
+}
+
+.filter-chip-color span::before {
+    content: "";
+    width: 11px;
+    height: 11px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: #ccc;
+    border: 1px solid rgba(0,0,0,.15);
+}
+
+.filter-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    margin-top: 16px;
+}
+
+.filter-apply-btn {
+    width: 100%;
+    min-height: 44px;
+    background: #111;
+    color: #fff;
+    padding: 12px 16px;
+    border: none;
+    border-radius: 5px;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background .2s;
+}
+
+.filter-apply-btn:hover {
+    background: #333;
+}
+
+.filter-clear-btn {
+    display: block;
+    background: transparent;
+    color: #666;
+    padding: 10px;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.filter-clear-btn:hover {
+    color: #c00;
+}
+
+/* =========================================================
+   MAIN PRODUCTS AREA
+========================================================= */
+
+.category-main {
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+}
+
+.category-topbar {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    margin-bottom: 25px;
+}
+
+.category-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.category-title {
+    font-size: clamp(21px, 2vw, 29px);
+    font-weight: 900;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+    margin: 0 0 6px;
+}
+
+.category-info .product-count {
+    font-size: 13px;
+    color: #777;
+}
+
+.filter-toggle-btn {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex-shrink: 0;
+    background: #111;
+    color: #fff;
+    border: none;
+    padding: 11px 15px;
+    border-radius: 5px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .5px;
+    cursor: pointer;
+}
+
+.sort-select-mobile {
+    display: none;
+    max-width: 160px;
+    min-width: 0;
+    padding: 10px 9px;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+    font-size: 12px;
+    background: #fff;
+    color: #222;
+}
+
+/* =========================================================
+   PRODUCT GRID
+========================================================= */
+
+.products-grid {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 26px 18px;
+}
+
+.product-card {
+    display: block;
+    min-width: 0;
+    width: 100%;
+    text-decoration: none;
+    color: #111;
+    overflow: hidden;
+}
+
+.product-image {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    overflow: hidden;
+    background: #f5f5f5;
+    border-radius: 5px;
+}
+
+.product-image img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    transition: transform .4s ease;
+}
+
+.product-card:hover .product-image img {
+    transform: scale(1.045);
+}
+
+.save-badge {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    z-index: 2;
+    padding: 6px 9px;
+    background: #111;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .5px;
+    border-radius: 3px;
+}
+
+.product-info {
+    padding: 12px 2px 5px;
+}
+
+.product-info h3 {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.45;
+    margin: 0 0 8px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.price-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.price-row .mrp {
+    font-size: 13px;
+    font-weight: 800;
+    color: #111;
+}
+
+.price-row .sale {
+    font-size: 12px;
+    color: #999;
+    text-decoration: line-through;
+}
+
+/* =========================================================
+   EMPTY STATE
+========================================================= */
+
+.empty-state {
+    width: 100%;
+    text-align: center;
+    padding: 80px 20px;
+    color: #999;
+    font-size: 14px;
+    background: #fafafa;
+    border-radius: 8px;
+}
+
+/* =========================================================
+   MOBILE FILTER OVERLAY
+========================================================= */
+
+.filter-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.55);
+    z-index: 999;
+    opacity: 0;
+    transition: opacity .25s ease;
+}
+
+.filter-overlay.active {
+    display: block;
+    opacity: 1;
+}
+
+/* =========================================================
+   MEDIUM DESKTOP / LAPTOP
+========================================================= */
+
+@@media (max-width: 1200px) {
+    .category-layout {
+        grid-template-columns: minmax(215px, 245px) minmax(0, 1fr);
+        gap: 22px;
+        padding-left: 22px;
+        padding-right: 22px;
+    }
+
+    .filter-sidebar {
+        padding: 18px;
+    }
+
+    .products-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 24px 15px;
+    }
+}
+
+/* =========================================================
+   TABLET AND MOBILE
+========================================================= */
+
+@@media (max-width: 900px) {
+    .category-layout {
+        display: block;
+        width: 100%;
+        padding: 20px 20px 40px;
+    }
+
+    .filter-sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        width: min(88vw, 340px);
+        height: 100%;
+        max-height: 100%;
+        z-index: 1001;
+        border-radius: 0;
+        padding: 22px;
+        overflow-y: auto;
+        transform: translateX(-105%);
+        transition: transform .3s ease;
+        visibility: hidden;
+    }
+
+    .filter-sidebar.active {
+        transform: translateX(0);
+        visibility: visible;
+    }
+
+    .filter-sidebar-header {
+        position: sticky;
+        top: -22px;
+        z-index: 3;
+        background: #fff;
+        padding: 14px 0;
+    }
+
+    .filter-close-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .category-main {
+        width: 100%;
+        margin: 0;
+    }
+
+    .category-topbar {
+        gap: 12px;
+        margin-bottom: 22px;
+    }
+
+    .filter-toggle-btn {
+        display: inline-flex;
+    }
+
+    .sort-select-mobile {
+        display: block;
+    }
+
+    .products-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 24px 14px;
+    }
+}
+
+/* =========================================================
+   SMALL TABLETS
+========================================================= */
+
+@@media (max-width: 650px) {
+    .category-layout {
+        padding: 16px 14px 35px;
+    }
+
+    .category-topbar {
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 19px;
+    }
+
+    .category-info {
+        flex-basis: 100%;
+        order: -1;
+    }
+
+    .category-title {
+        font-size: 22px;
+    }
+
+    .filter-toggle-btn {
+        flex: 1;
+        padding: 11px 10px;
+    }
+
+    .sort-select-mobile {
+        flex: 1;
+        max-width: none;
+        height: 40px;
+    }
+
+    .products-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 22px 12px;
+    }
+
+    .product-info {
+        padding-top: 9px;
+    }
+
+    .product-info h3 {
+        font-size: 12px;
+    }
+
+    .price-row {
+        gap: 5px;
+    }
+
+    .price-row .mrp {
+        font-size: 12px;
+    }
+
+    .price-row .sale {
+        font-size: 11px;
+    }
+
+    .save-badge {
+        top: 7px;
+        left: 7px;
+        font-size: 9px;
+        padding: 5px 7px;
+    }
+}
+
+/* =========================================================
+   SMALL MOBILE
+========================================================= */
+
+@@media (max-width: 380px) {
+    .category-layout {
+        padding-left: 11px;
+        padding-right: 11px;
+    }
+
+    .category-title {
+        font-size: 19px;
+    }
+
+    .products-grid {
+        gap: 19px 9px;
+    }
+
+    .product-info h3 {
+        font-size: 11px;
+    }
+
+    .filter-toggle-btn {
+        font-size: 11px;
+    }
+
+    .sort-select-mobile {
+        font-size: 11px;
+    }
+}
+
+/* =========================================================
+   LARGE SCREENS
+========================================================= */
+
+@@media (min-width: 1600px) {
+    .category-layout {
+        max-width: 1700px;
+    }
+
+    .products-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 30px 22px;
+    }
+}
+
+/* =========================================================
+   ACCESSIBILITY
+========================================================= */
+
+.category-layout button:focus-visible,
+.category-layout a:focus-visible,
+.category-layout select:focus-visible {
+    outline: 2px solid #777;
+    outline-offset: 3px;
+}
+/* =========================================================
+   FILTER AS TOGGLE DRAWER (all screens) + FULL WIDTH GRID
+========================================================= */
+
+.category-layout {
+    display: block;
+    max-width: none;
+    margin: 0;
+    padding: 16px clamp(14px, 3vw, 42px) 50px;
+}
+
+/* ---------- Drawer: slide animation ---------- */
+.filter-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: min(88vw, 360px);
+    height: 100%;
+    max-height: 100%;
+    z-index: 2001;
+    padding: 22px;
+    border: none;
+    border-radius: 0;
+    overflow-y: auto;
+    transform: translateX(-105%);
+    visibility: hidden;
+    box-shadow: none;
+    transition: transform .38s cubic-bezier(.22, .8, .3, 1),
+                box-shadow .38s ease,
+                visibility 0s linear .38s;      /* band hote waqt animation poori chale */
+}
+
+.filter-sidebar.active {
+    transform: translateX(0);
+    visibility: visible;
+    box-shadow: 10px 0 40px rgba(0, 0, 0, .2);
+    transition: transform .38s cubic-bezier(.22, .8, .3, 1),
+                box-shadow .38s ease,
+                visibility 0s;
+}
+
+.filter-sidebar-header {
+    position: sticky;
+    top: -22px;
+    z-index: 3;
+    background: #fff;
+    padding: 14px 0;
+}
+
+.filter-close-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform .2s ease;
+}
+.filter-close-btn:hover { transform: rotate(90deg); }
+
+/* ---------- Overlay: fade in / out ---------- */
+.filter-overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    background: rgba(0, 0, 0, .5);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity .3s ease, visibility 0s linear .3s;
+}
+.filter-overlay.active {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transition: opacity .3s ease, visibility 0s;
+}
+
+/* ---------- Top bar: [Filters button] [Title + count] [Sort] ---------- */
+.category-main {
+    width: 100%;
+    margin: 0;
+}
+.category-topbar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin: 0 0 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #eee;
+}
+.filter-toggle-btn {
+    display: inline-flex;
+    transition: background .2s ease, transform .15s ease;
+}
+.filter-toggle-btn:hover  { background: #333; }
+.filter-toggle-btn:active { transform: scale(.97); }
+.sort-select-mobile { display: block; }
+.category-info { flex: 1; min-width: 0; }
+.category-title { margin: 0 0 4px; }
+
+/* ---------- Product grid: poori width, sab cards barabar ---------- */
+.products-grid {
+    grid-template-columns: repeat(auto-fill, minmax(clamp(180px, 17vw, 270px), 1fr));
+    gap: 28px 18px;
+    align-items: start;
+}
+.product-info h3 {
+    min-height: calc(1.45em * 2);     /* 1 line wale naam se bhi card ki height barabar rahe */
+}
+
+@@media (max-width: 900px) {
+    .products-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 14px; }
+}
+@@media (max-width: 650px) {
+    .category-layout { padding: 14px 14px 35px; }
+    .products-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 12px; }
+}
+</style>
+
+<script>
+    (function () {
+        var sidebar = document.getElementById('filterSidebar');
+        var openBtn = document.getElementById('openFilterSidebar');
+        var closeBtn = document.getElementById('closeFilterSidebar');
+        var overlay = document.getElementById('filterOverlay');
+        var form = document.getElementById('filterForm');
+
+        function openSidebar() {
+            sidebar.classList.add('active');
+            overlay.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+        function closeSidebar() {
+            sidebar.classList.remove('active');
+            overlay.classList.remove('active');
+            document.body.style.overflow = '';
+        }
+
+        if (openBtn) openBtn.addEventListener('click', openSidebar);
+        if (closeBtn) closeBtn.addEventListener('click', closeSidebar);
+        if (overlay) overlay.addEventListener('click', closeSidebar);
+
+        // Desktop pe auto-submit for checkboxes
+        function setupFilterAutoSubmit() {
+        var isMobile = true;
+
+        if (!form) return;
+
+        form.querySelectorAll('input[type="checkbox"], input[type="radio"]').forEach(function (input) {
+            input.onchange = isMobile ? null : function () {
+                form.submit();
+            };
+        });
+    }
+
+    setupFilterAutoSubmit();
+    window.addEventListener('resize', setupFilterAutoSubmit);
+
+        // ESC to close mobile
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && sidebar.classList.contains('active')) {
+                closeSidebar();
+            }
+        });
+    })();
+</script>
