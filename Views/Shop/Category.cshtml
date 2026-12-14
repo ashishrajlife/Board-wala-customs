@@ -1002,6 +1002,124 @@
     .category-layout { padding: 14px 14px 35px; }
     .products-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 12px; }
 }
+/* =========================================================
+   PHONE / TABLET POLISH  (desktop par koi asar nahi)
+========================================================= */
+
+@@media (max-width: 900px) {
+
+    /* inline margin-top:-130px mobile par content ko header ke upar chadha deta hai, isliye reset */
+    .category-main { margin-top: 0 !important; }
+    .category-layout { padding: 14px 16px 40px; }
+
+    /* ---------- Drawer: header upar fix, form scroll, Apply bar neeche fix ---------- */
+    .filter-sidebar {
+        display: flex;
+        flex-direction: column;
+        width: min(88vw, 360px);
+        height: 100%;
+        height: 100dvh;                 /* mobile browser ki address bar ke saath sahi height */
+        max-height: none;
+        padding: 0;
+        overflow: hidden;
+    }
+    .filter-sidebar-header {
+        position: static;
+        flex-shrink: 0;
+        margin: 0;
+        padding: 14px 16px 14px 20px;
+        border-bottom: 1px solid #eee;
+    }
+    .filter-close-btn {
+        width: 40px;
+        height: 40px;
+        padding: 0;
+        border-radius: 50%;
+        background: #f4f4f4;
+    }
+    #filterForm {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;   /* drawer scroll hote waqt peeche ka page nahi hilega */
+        padding: 18px 20px 0;
+    }
+    .filter-actions {
+        position: sticky;
+        bottom: 0;
+        z-index: 2;
+        flex-direction: row;
+        align-items: center;
+        gap: 10px;
+        margin: 0 -20px;
+        padding: 12px 20px calc(12px + env(safe-area-inset-bottom, 0px));
+        background: #fff;
+        border-top: 1px solid #eee;
+        box-shadow: 0 -6px 16px rgba(0, 0, 0, .05);
+    }
+    .filter-apply-btn { flex: 1; min-height: 48px; }
+    .filter-clear-btn { flex-shrink: 0; padding: 12px 6px; white-space: nowrap; }
+
+    /* ---------- Touch friendly controls (16px = iPhone input par zoom nahi karega) ---------- */
+    .filter-select,
+    .filter-input,
+    .sort-select-mobile {
+        font-size: 16px;
+        height: 46px;
+    }
+    .filter-check { gap: 12px; padding: 5px 0; font-size: 14px; }
+    .filter-check input { width: 20px; height: 20px; }
+    .filter-chip span { min-height: 40px; padding: 8px 14px; font-size: 13px; }
+}
+
+@@media (max-width: 650px) {
+
+    /* ---------- Top bar: title upar, neeche [Filters] [Sort] barabar width me ---------- */
+    .category-topbar {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-bottom: 18px;
+        padding-bottom: 14px;
+    }
+    .category-info { grid-column: 1 / -1; order: -1; }
+    .category-title { font-size: 21px; letter-spacing: .5px; margin-bottom: 3px; }
+    .filter-toggle-btn {
+        width: 100%;
+        height: 46px;
+        padding: 0 12px;
+        font-size: 13px;
+        border-radius: 6px;
+    }
+    .sort-select-mobile {
+        width: 100%;
+        max-width: none;
+        border-radius: 6px;
+    }
+
+    /* ---------- Product cards (2 columns) ---------- */
+    .products-grid { gap: 20px 10px; }
+    .product-image { border-radius: 6px; }
+    .product-info { padding: 8px 2px 2px; }
+    .product-info h3 {
+        font-size: 12.5px;
+        line-height: 1.4;
+        min-height: calc(1.4em * 2);
+        margin-bottom: 6px;
+    }
+    .price-row .mrp { font-size: 13px; }
+    .price-row .sale { font-size: 11px; }
+    .empty-state { padding: 50px 16px; }
+}
+
+/* Touch screens par hover zoom nahi, tap par halka feedback */
+@@media (hover: none) {
+    .product-card { -webkit-tap-highlight-color: transparent; }
+    .product-card:hover .product-image img { transform: none; }
+    .product-card:active .product-image { opacity: .85; }
+    .filter-close-btn:hover { transform: none; }
+}
 </style>
 
 <script>
@@ -1042,6 +1160,20 @@
 
     setupFilterAutoSubmit();
     window.addEventListener('resize', setupFilterAutoSubmit);
+
+        // Swipe left to close (phone)
+        var touchX = null, touchY = null;
+        sidebar.addEventListener('touchstart', function (e) {
+            touchX = e.touches[0].clientX;
+            touchY = e.touches[0].clientY;
+        }, { passive: true });
+        sidebar.addEventListener('touchend', function (e) {
+            if (touchX === null) return;
+            var dx = e.changedTouches[0].clientX - touchX;
+            var dy = Math.abs(e.changedTouches[0].clientY - touchY);
+            touchX = touchY = null;
+            if (dx < -70 && dy < 60) closeSidebar();
+        }, { passive: true });
 
         // ESC to close mobile
         document.addEventListener('keydown', function (e) {

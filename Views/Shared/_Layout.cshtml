@@ -79,10 +79,17 @@
         }
                 /* Header black on all pages except home */
         body:not(.home-no-padding) .site-header {
-            background: #100f0f !important;
-            backdrop-filter: blur(10px) !important;
-            -webkit-backdrop-filter: blur(10px) !important;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+            background: white !important;
+        }
+
+        body:not(.home-no-padding) .brand-logo-text .logo-line-1 {
+            font-size: 26px;
+            color: black;
+        }
+
+        body:not(.home-no-padding) .brand-logo-text .logo-line-2 {
+            font-size: 24px;
+            color: black;
         }
 
         .site-header .icon-link,
@@ -92,7 +99,7 @@
 
         body:not(.home-no-padding) .site-header .icon-link,
         body:not(.home-no-padding) .site-header .icon-link svg {
-            color: white;
+            color: black !important;
         }
 
         body:not(.home-no-padding) .site-header .icon-link:hover {
@@ -101,25 +108,25 @@
         }
 
         body:not(.home-no-padding) .site-header .search-box {
-            border: 1px solid white; !important;
+            border: 1px solid black; !important;
            
         }
 
         body:not(.home-no-padding) .site-header .search-box input {
-            color: white;
+            color: black;
         }
 
         body:not(.home-no-padding) .site-header .search-box input::placeholder {
-            color:white;
+            color:black;
         }
 
         body:not(.home-no-padding) .site-header .search-box button {
-            color: white;
+            color: black;
         }
 
         body:not(.home-no-padding) .site-header .cart-count {
             background: #fff;
-            color: #000;
+            color: black;
         }
 
         /* Body Background */
@@ -168,6 +175,7 @@
             .site-header .header-inner {
                 position: relative;
                 min-height: 80px;
+                border-bottom:1px solid black;
                 display: flex;
                 align-items: center;
                 justify-content: space-between;
@@ -225,6 +233,7 @@
             .site-header .header-inner {
                 display: flex; align-items: center; justify-content: space-between;
                 position: relative; min-height: 60px; padding-left: 16px; padding-right: 16px;
+                border:1px solid black;
             }
 
             .site-header .brand-logo {
@@ -333,7 +342,7 @@
             </div>
         </div>
 
-        <header class="site-header">
+        <header class="site-header" style="border-bottom: 1px solid black;">
             <div class="header-inner">
                 <!-- CENTER LOGO (TEXT) -->
                 <a href="/" class="brand-logo brand-logo-text" aria-label="VALOUSWORLD">
