@@ -54,15 +54,10 @@ var integrations =
 // ============================================================
 // DATABASE - MYSQL
 // ============================================================
+var connectionString = builder.Configuration
+    .GetConnectionString("DefaultConnection");
 
-var connStr = builder.Configuration.GetConnectionString("DefaultConnection")
-    ?? throw new InvalidOperationException(
-        "DefaultConnection is missing from configuration."
-    );
-
-builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseMySQL(connStr)
-);
+builder.Services.AddDbContext<AppDbContext>(options => options.UseMySQL(connectionString));
 
 // ============================================================
 // JWT SETTINGS
@@ -232,9 +227,8 @@ builder.Services.AddAuthorization();
 builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddControllersWithViews();
-
-builder.Services.AddScoped<IFileService, FileService>();
 builder.Services.AddScoped<ICartService, CartService>();
+builder.Services.AddScoped<IFileService, FileService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
 builder.Services.AddScoped<IVoucherService, VoucherService>();
 builder.Services.AddScoped<IInvoiceService, InvoiceService>();

@@ -1,3 +1,4 @@
+
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.Formats.Webp;
 using SixLabors.ImageSharp.Processing;
@@ -11,8 +12,7 @@ public class FileService : IFileService
 
     private static readonly string[] AllowedExtensions = { ".jpg", ".jpeg", ".png", ".webp", ".gif" };
     private static readonly string[] AllowedVideoExtensions = { ".mp4", ".webm" };
-    private const long MaxVideoSizeBytes = 100 * 1024 * 1024; // 100 MB
-    private const long MaxFileSizeBytes = 100 * 1024 * 1024; // 100 MB
+    private const long MaxVideoSizeBytes = 100 * 1024 * 1024;
 
     public FileService(IWebHostEnvironment env, ILogger<FileService> logger)
     {
@@ -20,10 +20,7 @@ public class FileService : IFileService
         _logger = logger;
     }
 
-    // ============================================================
-    // IMAGES — Auto-convert to WebP & Resize for faster loading
-    // ============================================================
-        public async Task<string> SaveImageAsync(IFormFile file, string folder)
+    public async Task<string> SaveImageAsync(IFormFile file, string folder)
     {
         if (file == null || file.Length == 0)
             throw new ArgumentException("File is empty.");
@@ -43,13 +40,12 @@ public class FileService : IFileService
 
         try
         {
-            // Reading file to MemoryStream makes it faster to process
             using var stream = new MemoryStream();
             await file.CopyToAsync(stream);
             stream.Position = 0;
 
             using var image = await Image.LoadAsync(stream);
-            
+
             image.Mutate(x => x.AutoOrient().Resize(new ResizeOptions
             {
                 Mode = ResizeMode.Max,
@@ -71,34 +67,8 @@ public class FileService : IFileService
         return "/" + relativeFolder.Replace("\\", "/") + "/" + fileName;
     }
 
-    public void DeleteImage(string? relativeUrl)
-    {
-        if (string.IsNullOrWhiteSpace(relativeUrl)) return;
+    public void DeleteImage(string? relativeUrl) => DeleteFile(relativeUrl);
 
-        // Skip external URLs
-        if (!relativeUrl.StartsWith("/uploads/", StringComparison.OrdinalIgnoreCase))
-            return;
-
-        try
-        {
-            var trimmed = relativeUrl.TrimStart('/');
-            var physicalPath = Path.Combine(_env.WebRootPath, trimmed.Replace("/", Path.DirectorySeparatorChar.ToString()));
-
-            if (File.Exists(physicalPath))
-            {
-                File.Delete(physicalPath);
-                _logger.LogInformation("Deleted old image {Path}", relativeUrl);
-            }
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Failed to delete image {Path}", relativeUrl);
-        }
-    }
-
-    // ============================================================
-    // VIDEOS — Save as is (No conversion)
-    // ============================================================
     public async Task<string> SaveVideoAsync(IFormFile file, string folder)
     {
         if (file == null || file.Length == 0)
@@ -128,5 +98,29 @@ public class FileService : IFileService
         var urlPath = "/" + relativeFolder.Replace("\\", "/") + "/" + fileName;
         _logger.LogInformation("Saved uploaded video to {Path}", urlPath);
         return urlPath;
+    }
+
+    public void DeleteVideo(string? relativeUrl) => DeleteFile(relativeUrl);
+
+    private void DeleteFile(string? relativeUrl)
+    {
+        if (string.IsNullOrWhiteSpace(relativeUrl)) return;
+        if (!relativeUrl.StartsWith("/uploads/", StringComparison.OrdinalIgnoreCase)) return;
+
+        try
+        {
+            var trimmed = relativeUrl.TrimStart('/');
+            var physicalPath = Path.Combine(_env.WebRootPath, trimmed.Replace("/", Path.DirectorySeparatorChar.ToString()));
+
+            if (File.Exists(physicalPath))
+            {
+                File.Delete(physicalPath);
+                _logger.LogInformation("Deleted file {Path}", relativeUrl);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to delete file {Path}", relativeUrl);
+        }
     }
 }

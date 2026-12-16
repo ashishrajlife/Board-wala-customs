@@ -29,6 +29,32 @@ public class HomeController : Controller
             .Skip((page - 1) * PageSize)
             .Take(PageSize)
             .ToListAsync();
+        
+        // ---------- Home banners & sections ----------
+            ViewBag.HeroBanners = await _db.HomeBanners
+                .Where(b => b.Placement == "Hero" && b.IsActive)
+                .OrderBy(b => b.SortOrder)
+                .ToListAsync();
+
+            ViewBag.TileBanners = await _db.HomeBanners
+                .Where(b => b.Placement == "Tiles" && b.IsActive)
+                .OrderBy(b => b.SortOrder)
+                .ToListAsync();
+
+            ViewBag.Banner2 = await _db.HomeBanners
+                .Where(b => b.Placement == "Banner2" && b.IsActive)
+                .OrderBy(b => b.SortOrder)
+                .ToListAsync();
+
+            ViewBag.Banner3 = await _db.HomeBanners
+                .Where(b => b.Placement == "Banner3" && b.IsActive)
+                .OrderBy(b => b.SortOrder)
+                .ToListAsync();
+
+            ViewBag.Sections = await _db.HomeSections
+                .Where(s => s.IsActive)
+                .OrderBy(s => s.SortOrder)
+                .ToListAsync();
 
         // ---------- View data ----------
         ViewBag.CurrentPage = page;

@@ -1,4 +1,5 @@
-﻿@model List<ValousWorld.Web.Models.Entities.Product>
+﻿@using ValousWorld.Web.Models.Entities
+@model List<ValousWorld.Web.Models.Entities.Product>
 @{
     ViewData["Title"] = "New Arrivals";
     ViewData["Breadcrumb"] = Html.Raw("<a href='/'>Home</a> / <a href='/'>Shop</a> / <span>New Arrivals</span>");
@@ -9,33 +10,150 @@
     int pageSize    = ViewBag.PageSize    ?? 24;
     int startItem   = totalCount == 0 ? 0 : (currentPage - 1) * pageSize + 1;
     int endItem     = Math.Min(currentPage * pageSize, totalCount);
+     var heroBanners  = (List<HomeBanner>)(ViewBag.HeroBanners  ?? new List<HomeBanner>());
+    var tileBanners  = (List<HomeBanner>)(ViewBag.TileBanners  ?? new List<HomeBanner>());
+    var banner2      = (List<HomeBanner>)(ViewBag.Banner2      ?? new List<HomeBanner>());
+    var banner3      = (List<HomeBanner>)(ViewBag.Banner3      ?? new List<HomeBanner>());
+    var sections     = (List<HomeSection>)(ViewBag.Sections    ?? new List<HomeSection>());
 }
+@* ================= DYNAMIC HERO BANNER / SLIDER ================= *@
+@if (heroBanners.Any())
+{
+    <section class="hero-banner hero-slider">
+        @foreach (var b in heroBanners)
+        {
+            <div class="hero-slide">
+                @if (b.MediaType == "video")
+                {
+                    <video autoplay muted loop playsinline
+                           style="width:100%;height:100%;object-fit:cover;position:absolute;inset:0;">
+                        <source src="@b.DesktopImage" type="video/mp4" />
+                    </video>
+                }
+                else
+                {
+                    <img src="@b.DesktopImage" alt="@b.Title"
+                         style="width:100%;height:100%;object-fit:cover;position:absolute;inset:0;" />
+                }
 
-<section class="hero-banner">
-    <div class="hero-overlay">
-        <h1>NEW ARRIVALS</h1>
-        <div class="hero-tags">
-            <div class="hero-tag">
-                <div class="tag-icon">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                </div>
-                <span>All-Day Comfort Fit</span>
+                @if (!string.IsNullOrEmpty(b.Title) || !string.IsNullOrEmpty(b.Subtitle))
+                {
+                    <div class="hero-overlay">
+                        @if (!string.IsNullOrEmpty(b.Subtitle))
+                        {
+                            <p class="hero-subtitle">@b.Subtitle</p>
+                        }
+                        @if (!string.IsNullOrEmpty(b.Title))
+                        {
+                            <h1>@b.Title</h1>
+                        }
+                        @if (!string.IsNullOrEmpty(b.ButtonText) && !string.IsNullOrEmpty(b.LinkUrl))
+                        {
+                            <a href="@b.LinkUrl" class="hero-btn">@b.ButtonText</a>
+                        }
+                    </div>
+                }
             </div>
-            <div class="hero-tag">
-                <div class="tag-icon">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20.38 3.46L16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></svg>
+        }
+    </section>
+}
+else
+{
+    @* Fallback: purana static hero-banner *@
+    <section class="hero-banner">
+        <div class="hero-overlay">
+            <h1>NEW ARRIVALS</h1>
+            <div class="hero-tags">
+                <div class="hero-tag">
+                    <div class="tag-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                    </div>
+                    <span>All-Day Comfort Fit</span>
                 </div>
-                <span>Effortless Fresh Look</span>
-            </div>
-            <div class="hero-tag">
-                <div class="tag-icon">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>
+                <div class="hero-tag">
+                    <div class="tag-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20.38 3.46L16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></svg>
+                    </div>
+                    <span>Effortless Fresh Look</span>
                 </div>
-                <span>Easy To Style Silhouettes</span>
+                <div class="hero-tag">
+                    <div class="tag-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>
+                    </div>
+                    <span>Easy To Style Silhouettes</span>
+                </div>
             </div>
         </div>
-    </div>
-</section>
+    </section>
+}
+
+@* ================= TILES (Side-by-side) ================= *@
+@if (tileBanners.Any())
+{
+    <section class="tiles-section">
+        <div class="container tiles-grid">
+            @foreach (var b in tileBanners)
+            {
+                <a href="@(string.IsNullOrEmpty(b.LinkUrl) ? "#" : b.LinkUrl)" class="tile-card">
+                    @if (b.MediaType == "video")
+                    {
+                        <video autoplay muted loop playsinline
+                               style="width:100%;height:100%;object-fit:cover;">
+                            <source src="@b.DesktopImage" type="video/mp4" />
+                        </video>
+                    }
+                    else
+                    {
+                        <img src="@b.DesktopImage" alt="@b.Title"
+                             style="width:100%;height:100%;object-fit:cover;" />
+                    }
+                    @if (!string.IsNullOrEmpty(b.Title))
+                    {
+                        <div class="tile-overlay">
+                            <span>@b.Title</span>
+                        </div>
+                    }
+                </a>
+            }
+        </div>
+    </section>
+}
+
+@* ================= BANNER 2 (Middle Wide) ================= *@
+@if (banner2.Any())
+{
+    <section class="banner2-section">
+        <div class="container">
+            @foreach (var b in banner2)
+            {
+                <div class="wide-banner">
+                    @if (b.MediaType == "video")
+                    {
+                        <video autoplay muted loop playsinline
+                               style="width:100%;height:100%;object-fit:cover;">
+                            <source src="@b.DesktopImage" type="video/mp4" />
+                        </video>
+                    }
+                    else
+                    {
+                        <img src="@b.DesktopImage" alt="@b.Title"
+                             style="width:100%;height:100%;object-fit:cover;" />
+                    }
+                    @if (!string.IsNullOrEmpty(b.Title))
+                    {
+                        <div class="wide-banner-overlay">
+                            <h2>@b.Title</h2>
+                            @if (!string.IsNullOrEmpty(b.ButtonText) && !string.IsNullOrEmpty(b.LinkUrl))
+                            {
+                                <a href="@b.LinkUrl" class="hero-btn">@b.ButtonText</a>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </section>
+}
 
 <div class="filter-bar">
     <div class="container filter-inner">
@@ -122,7 +240,6 @@
             @if (totalPages > 1)
             {
                 <nav class="pagination" aria-label="Product pagination">
-                    @* Previous *@
                     @if (currentPage > 1)
                     {
                         <a href="?page=@(currentPage - 1)#products-top"
@@ -133,7 +250,6 @@
                         <span class="page-btn page-arrow disabled">« Prev</span>
                     }
 
-                    @* Page numbers — with ellipsis for long ranges *@
                     @{
                         int showFrom = Math.Max(1, currentPage - 2);
                         int showTo   = Math.Min(totalPages, currentPage + 2);
@@ -169,7 +285,6 @@
                         }
                     }
 
-                    @* Next *@
                     @if (currentPage < totalPages)
                     {
                         <a href="?page=@(currentPage + 1)#products-top"
@@ -184,6 +299,42 @@
         }
     </div>
 </section>
+
+@* ================= BANNER 3 (Bottom Wide) ================= *@
+@if (banner3.Any())
+{
+    <section class="banner3-section">
+        <div class="container">
+            @foreach (var b in banner3)
+            {
+                <div class="wide-banner">
+                    @if (b.MediaType == "video")
+                    {
+                        <video autoplay muted loop playsinline
+                               style="width:100%;height:100%;object-fit:cover;">
+                            <source src="@b.DesktopImage" type="video/mp4" />
+                        </video>
+                    }
+                    else
+                    {
+                        <img src="@b.DesktopImage" alt="@b.Title"
+                             style="width:100%;height:100%;object-fit:cover;" />
+                    }
+                    @if (!string.IsNullOrEmpty(b.Title))
+                    {
+                        <div class="wide-banner-overlay">
+                            <h2>@b.Title</h2>
+                            @if (!string.IsNullOrEmpty(b.ButtonText) && !string.IsNullOrEmpty(b.LinkUrl))
+                            {
+                                <a href="@b.LinkUrl" class="hero-btn">@b.ButtonText</a>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </section>
+}
 
 <!-- Anchor to scroll back to top of grid on page change -->
 <div id="products-top"></div>
@@ -399,6 +550,178 @@
         }
         .page-arrow { min-width: 64px; }
     }
+    /* ============ DYNAMIC HERO SLIDER ============ */
+.hero-slider {
+    position: relative;
+    width: 100%;
+    height: 70vh;
+    min-height: 400px;
+    max-height: 700px;
+    overflow: hidden;
+    background: #000;
+}
+
+.hero-slide {
+    position: relative;
+    width: 100%;
+    height: 100%;
+}
+
+.hero-slide .hero-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    color: #fff;
+    background: linear-gradient(rgba(0,0,0,0.25), rgba(0,0,0,0.45));
+    padding: 20px;
+    z-index: 2;
+}
+
+.hero-slide .hero-subtitle {
+    font-size: 14px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin: 0 0 10px;
+    font-weight: 600;
+    opacity: 0.95;
+}
+
+.hero-slide h1 {
+    font-size: clamp(28px, 6vw, 64px);
+    font-weight: 900;
+    letter-spacing: 2px;
+    margin: 0 0 18px;
+    text-shadow: 0 2px 20px rgba(0,0,0,0.4);
+}
+
+.hero-btn {
+    display: inline-block;
+    padding: 12px 28px;
+    background: #fff;
+    color: #111;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    text-decoration: none;
+    border: 2px solid #fff;
+    transition: all 0.25s;
+}
+
+.hero-btn:hover {
+    background: transparent;
+    color: #fff;
+}
+
+/* ============ TILES ============ */
+.tiles-section {
+    padding: 30px 0;
+}
+
+.tiles-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+}
+
+.tile-card {
+    position: relative;
+    display: block;
+    height: 420px;
+    overflow: hidden;
+    text-decoration: none;
+    background: #f5f5f5;
+}
+
+.tile-card img,
+.tile-card video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.tile-overlay {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 18px 20px;
+    background: linear-gradient(transparent, rgba(0,0,0,0.65));
+    color: #fff;
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+/* ============ WIDE BANNER (Banner2 / Banner3) ============ */
+.banner2-section,
+.banner3-section {
+    padding: 30px 0;
+}
+
+.wide-banner {
+    position: relative;
+    width: 100%;
+    height: 55vh;
+    min-height: 320px;
+    max-height: 600px;
+    overflow: hidden;
+    background: #000;
+}
+
+.wide-banner img,
+.wide-banner video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.wide-banner-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    color: #fff;
+    background: linear-gradient(rgba(0,0,0,0.2), rgba(0,0,0,0.45));
+    padding: 20px;
+    z-index: 2;
+}
+
+.wide-banner-overlay h2 {
+    font-size: clamp(24px, 4vw, 48px);
+    font-weight: 900;
+    letter-spacing: 2px;
+    margin: 0 0 16px;
+    text-shadow: 0 2px 18px rgba(0,0,0,0.4);
+}
+
+/* ============ MOBILE ============ */
+@@media (max-width: 640px) {
+    .hero-slider {
+        height: 55vh;
+        min-height: 300px;
+    }
+    .tiles-grid {
+        grid-template-columns: 1fr;
+    }
+    .tile-card {
+        height: 300px;
+    }
+    .wide-banner {
+        height: 40vh;
+        min-height: 240px;
+    }
+}
 </style>
 
 <script>

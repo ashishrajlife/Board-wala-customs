@@ -21,6 +21,8 @@ public class AppDbContext : DbContext
     public DbSet<OtpLog> OtpLogs => Set<OtpLog>();
     public DbSet<WebhookEvent> WebhookEvents => Set<WebhookEvent>();
     public DbSet<Announcement> Announcements => Set<Announcement>();
+    public DbSet<HomeBanner> HomeBanners { get; set; }
+    public DbSet<HomeSection> HomeSections { get; set; }
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Role>().HasIndex(r => r.RoleName).IsUnique();
