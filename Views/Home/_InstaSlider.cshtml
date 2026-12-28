@@ -1,40 +1,28 @@
-@using System.Text.RegularExpressions
 @model List<ValousWorld.Web.Models.Entities.InstagramAd>
-
+@{
+    var posts = Model.Where(a => !string.IsNullOrWhiteSpace(a.MediaUrl)).ToList();
+}
+@if (posts.Any())
+{
 <section class="insta-strip">
-    <div class="container">
-        <div class="insta-head">
-            <h2>Follow <span>valous.world</span></h2>
-            <p>Latest reels &amp; posts from our Instagram</p>
-        </div>
+    <div class="insta-head">
+        <h2>Follow <span>valous.world</span></h2>
+        <p>Latest reels &amp; posts from our Instagram</p>
     </div>
     <div class="ig" id="igSlider" tabindex="0" aria-roledescription="carousel">
-        @foreach (var a in Model)
+        @foreach (var a in posts)
         {
-            var media = a.MediaUrl ?? "";
-            var isVideo = media.EndsWith(".mp4", StringComparison.OrdinalIgnoreCase) || media.EndsWith(".webm", StringComparison.OrdinalIgnoreCase);
-            var m = Regex.Match(a.Url ?? "", @"instagram\.com/(reel|reels|p)/([A-Za-z0-9_-]+)");
-
+            var isVideo = a.MediaUrl!.EndsWith(".mp4", StringComparison.OrdinalIgnoreCase) || a.MediaUrl.EndsWith(".webm", StringComparison.OrdinalIgnoreCase);
             <article class="ig-card">
                 @if (isVideo)
                 {
-                    <video src="@(media)#t=0.1" muted playsinline preload="auto"></video>
+                    <video src="@(a.MediaUrl)#t=0.1" muted playsinline preload="auto"></video>
+                    <button type="button" class="ig-mute" aria-label="Sound">🔇</button>
                 }
-                else if (media != "")
+                else
                 {
-                    <img src="@media" alt="valous.world Instagram post" loading="lazy" />
+                    <img src="@a.MediaUrl" alt="valous.world Instagram post" />
                 }
-                else if (m.Success)
-                {
-                    <iframe data-src="https://www.instagram.com/@(m.Groups[1].Value == "p" ? "p" : "reel")/@m.Groups[2].Value/embed/" title="Instagram" scrolling="no"></iframe>
-                }
-                <span class="ig-bar"><i></i></span>
-                <div class="ig-tools">
-                    @if (isVideo)
-                    {
-                        <button type="button" class="ig-mute" aria-label="Sound">🔇</button>
-                    }
-                </div>
                 <a class="ig-link" href="@a.Url" target="_blank" rel="noopener">View on Instagram</a>
             </article>
         }
@@ -42,75 +30,59 @@
 </section>
 
 <style>
-.insta-strip{padding:clamp(28px,5vw,52px) 0;background:#fff;overflow:hidden}
+.insta-strip{padding:clamp(28px,5vw,52px) 0;background:#fff;border-top:1px solid #eaeaea;overflow:hidden;text-align:center}
+.insta-head{padding:0 16px}
 .insta-head h2{margin:0;font-size:clamp(16px,2.4vw,20px);font-weight:900;letter-spacing:1.5px;text-transform:uppercase;color:#111}
 .insta-head h2 span{color:#c2185b}
 .insta-head p{margin:4px 0 0;font-size:12.5px;color:#777}
-.ig{--pad:0px;--w:clamp(170px,52vw,200px);position:relative;height:calc(var(--w)*16/9 + 32px);margin-top:14px;touch-action:pan-y;outline:none}
-.ig-card{position:absolute;top:16px;left:50%;width:var(--w);aspect-ratio:9/16;margin-left:calc(var(--w)/-2);border-radius:18px;overflow:hidden;box-sizing:border-box;padding:var(--pad);background:#fff;cursor:pointer;transition:transform .55s cubic-bezier(.22,1,.36,1),opacity .4s,filter .4s;filter:brightness(.7)}
-.ig-card.on{filter:none;cursor:default;z-index:2;box-shadow:0 14px 34px rgba(0,0,0,.28)}
-.ig-card video,.ig-card img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;border-radius:12px;background:#111}
-.ig-card iframe{width:100%;height:100%;border:0;border-radius:12px;background:#fff;pointer-events:none}
-.ig-card.on iframe{pointer-events:auto}
-.ig-bar,.ig-tools,.ig-link{position:absolute;opacity:0;pointer-events:none;transition:opacity .3s;z-index:3}
-.on .ig-bar,.on .ig-tools,.on .ig-link{opacity:1;pointer-events:auto}
-.ig-bar{top:8px;left:12px;right:12px;height:3px;border-radius:3px;background:rgba(255,255,255,.35);overflow:hidden}
-.ig-bar i{display:block;height:100%;background:#fff;transform-origin:left;transform:scaleX(0)}
-.ig-tools{top:20px;right:10px;display:flex;flex-direction:column;gap:8px}
-.ig-tools button{width:34px;height:34px;border:0;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:13px;cursor:pointer}
-.ig-link{left:50%;bottom:12px;transform:translateX(-50%);white-space:nowrap;padding:8px 14px;border-radius:99px;background:rgba(255,255,255,.94);color:#111;font-size:10.5px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;text-decoration:none}
+.ig{--w:clamp(140px,40vw,220px);position:relative;height:calc(var(--w)*16/9 + 24px);margin-top:14px;touch-action:pan-y;outline:none}
+.ig-card{position:absolute;top:12px;left:50%;width:var(--w);aspect-ratio:9/16;margin-left:calc(var(--w)/-2);overflow:hidden;background:#111;cursor:pointer;clip-path:inset(6% 0);transition:transform .5s cubic-bezier(.22,1,.36,1),clip-path .4s,opacity .3s}
+.ig-card.on{clip-path:inset(0)}
+.ig-card video,.ig-card img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.ig-card.paused::after{content:"▶";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:34px;background:rgba(0,0,0,.25);pointer-events:none}
+.ig-mute,.ig-link{position:absolute;z-index:2;opacity:0;pointer-events:none;transition:opacity .3s}
+.on .ig-mute,.on .ig-link{opacity:1;pointer-events:auto}
+.ig-mute{top:8px;right:8px;width:30px;height:30px;border:0;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:12px;cursor:pointer}
+.ig-link{left:50%;bottom:10px;transform:translateX(-50%);white-space:nowrap;padding:7px 11px;border-radius:99px;background:rgba(255,255,255,.94);color:#111;font-size:9px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;text-decoration:none}
 @@media (prefers-reduced-motion:reduce){.ig-card{transition:none}}
-/* slider look: straight edges, taller middle card, play icon on the sides */
-.ig-card{border-radius:2px;filter:none;clip-path:inset(6.2% 0);transition:transform .55s cubic-bezier(.22,1,.36,1),clip-path .4s,opacity .3s}
-.ig-card.on{clip-path:inset(0);box-shadow:none}
-.ig-card video,.ig-card img,.ig-card iframe{border-radius:0}
-.ig-bar,.ig-link{display:none}
-.ig-tools{top:8px;right:8px;gap:6px}
-.ig-tools button{width:28px;height:28px;font-size:11px}
-/* show only the media area of an Instagram embed: 54px = its header, 500px = media height at 400px width */
-.ig-card iframe{position:absolute;top:0;left:50%;width:400px;max-width:none;height:900px;transform-origin:top center;transform:translateX(-50%) scale(var(--s,.7)) translateY(-54px)}
 </style>
 
 <script>
 (function () {
     const root = document.getElementById('igSlider');
     const cards = [...root.querySelectorAll('.ig-card')];
-    const n = cards.length, POST_MS = 5000, REEL_MS = 30000;
-    let hover = false, pinned = false, inFrame = false, cur = 0, paused = false, muted = true, visible = false, elapsed = 0, last = 0, startX = null, swiped = false;
+    const n = cards.length, IMAGE_MS = 5000;
+    let cur = 0, muted = true, paused = false, hover = false, pinned = false, visible = false, elapsed = 0, last = 0, startX = null, swiped = false;
 
-    const offset = i => { let d = (i - cur + n) % n; return d > n / 2 ? d - n : d; };
-    const held = () => hover || pinned || inFrame;
-    const running = () => visible && !paused && !document.hidden;
+    const held = () => hover || pinned;
+    const video = () => cards[cur].querySelector('video');
+    const offset = i => { const d = (i - cur + n) % n; return d > n / 2 ? d - n : d; };
 
-    function play(v) {
-        v.play().catch(err => { if (err.name !== 'NotAllowedError') return; v.muted = muted = true; icons(); v.play().catch(() => {}); });
-    }
-    function icons() {
-        cards.forEach(c => {
-            const s = c.querySelector('.ig-mute');
-            if (s) s.textContent = muted ? '🔇' : '🔊';
-        });
-    }
-    // side reels loop silently, the middle one plays once with the chosen sound
     function sync() {
         cards.forEach((c, i) => {
-            const v = c.querySelector('video'), d = Math.abs(offset(i));
+            c.classList.toggle('paused', i === cur && paused);
+            const v = c.querySelector('video');
             if (!v) return;
-            v.loop = i !== cur || n === 1 || held();
-            v.muted = i !== cur || muted;
-            if (running() && d === 0) play(v); else v.pause();
+            c.querySelector('.ig-mute').textContent = muted ? '🔇' : '🔊';
+            v.muted = muted || i !== cur;
+            v.loop = held() || n === 1;
+            if (i === cur && visible && !paused && !document.hidden) {
+                v.play().catch(err => {
+                    if (err.name !== 'NotAllowedError') return;
+                    muted = v.muted = true;
+                    v.play().catch(() => {});
+                });
+            } else v.pause();
         });
     }
     function layout() {
-        const step = cards[0].offsetWidth + 8;
+        const step = cards[0].offsetWidth + 7;
         cards.forEach((c, i) => {
-            const d = offset(i), jump = Math.abs(d - (c._d ?? d)) > 1;
-            c.style.transition = jump ? 'none' : '';
-            c.style.setProperty('--s', c.clientHeight / 500);
-            c.style.transform = `translateX(${d * step}px) `;
+            const d = offset(i);
+            c.style.transition = Math.abs(d - (c._d ?? d)) > 1 ? 'none' : '';
+            c.style.transform = `translateX(${d * step}px)`;
             c.style.opacity = Math.abs(d) * step > root.offsetWidth / 2 + step ? 0 : 1;
             c.classList.toggle('on', d === 0);
-            c.inert = false;
             c.querySelectorAll('a,button').forEach(el => el.tabIndex = d ? -1 : 0);
             c._d = d;
         });
@@ -118,35 +90,36 @@
     function go(i) {
         cur = (i + n) % n;
         elapsed = 0;
-        inFrame = false;
-        const v = cards[cur].querySelector('video');
-        if (v) v.currentTime = 0;
-        cards.forEach(c => c.querySelector('.ig-bar i').style.transform = 'scaleX(0)');
+        paused = false;
+        if (video()) video().currentTime = 0;
         layout(); sync();
     }
     function tick(now) {
         const dt = Math.min(now - (last || now), 100);
         last = now;
-        if (running()) {
-            const c = cards[cur], v = c.querySelector('video');
-            let p;
-            if (v && !v.error) p = v.duration ? v.currentTime / v.duration : 0;
-            else { if (!held()) elapsed += dt; const f = c.querySelector('iframe');
-                p = elapsed / (f && f.dataset.src.includes('/reel/') ? REEL_MS : POST_MS); }
-            c.querySelector('.ig-bar i').style.transform = `scaleX(${Math.min(p, 1)})`;
-            if (n > 1 && !held() && (p >= 1 || (v && v.ended))) go(cur + 1);
+        const v = video();
+        if (n > 1 && visible && !paused && !held() && !document.hidden) {
+            if (!v || v.error) elapsed += dt;
+            if (elapsed >= IMAGE_MS || (v && v.ended)) go(cur + 1);
         }
         requestAnimationFrame(tick);
     }
+    function release() { hover = pinned = paused = false; sync(); }
 
     root.addEventListener('click', e => {
         if (swiped) { swiped = false; e.preventDefault(); return; }
         const c = e.target.closest('.ig-card');
         if (!c) return;
         const i = cards.indexOf(c);
-        if (i !== cur) { e.preventDefault(); go(i); return; }
-        if (e.target.closest('.ig-mute')) { muted = !muted; icons(); sync(); }
+        if (i !== cur) { e.preventDefault(); pinned = true; go(i); return; }
+        pinned = true;
+        if (e.target.closest('.ig-mute')) muted = !muted;
+        else if (!e.target.closest('.ig-link') && video()) paused = !paused;
+        sync();
     });
+    root.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { hover = true; sync(); } });
+    root.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') release(); });
+    document.addEventListener('pointerdown', e => { if (!root.contains(e.target)) release(); });
     root.addEventListener('pointerdown', e => { startX = e.clientX; swiped = false; });
     root.addEventListener('pointerup', e => {
         if (startX === null) return;
@@ -160,37 +133,11 @@
         if (e.key === 'ArrowRight') go(cur + 1);
         if (e.key === 'ArrowLeft') go(cur - 1);
     });
-    // hover or click holds the slide; leaving or clicking outside releases it
-    function release() {
-        hover = pinned = false;
-        paused = false;
-        icons(); sync();
-    }
-    root.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { hover = true; sync(); } });
-    root.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') release(); });
-    root.addEventListener('click', e => { if (e.target.closest('.ig-card')) { pinned = true; sync(); } });
-    document.addEventListener('pointerdown', e => {
-        if (!root.contains(e.target)) { inFrame = false; release(); }
-    });
-    // a click inside an Instagram embed only shows up as the window losing focus
-    addEventListener('blur', () => setTimeout(() => {
-        const a = document.activeElement;
-        if (a && a.tagName === 'IFRAME' && root.contains(a)) inFrame = true;
-    }));
-    const preload = new IntersectionObserver(([e]) => {
-        if (!e.isIntersecting) return;
-        preload.disconnect();
-        cards.forEach(c => {
-            const f = c.querySelector('iframe'), v = c.querySelector('video');
-            if (f) f.src = f.dataset.src;
-            if (v && v.readyState < 3 && v.paused) v.load();
-        });
-    }, { rootMargin: '1200px 0px' });
-    preload.observe(root);
     new IntersectionObserver(([e]) => { visible = e.isIntersecting; sync(); }, { threshold: .35 }).observe(root);
     document.addEventListener('visibilitychange', sync);
-    addEventListener('resize', () => { layout(); sync(); });
+    addEventListener('resize', layout);
     go(0);
     requestAnimationFrame(tick);
 })();
 </script>
+}
