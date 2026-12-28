@@ -203,6 +203,51 @@ namespace ValousWorld.Web.Migrations
                     b.ToTable("Categories");
                 });
 
+            modelBuilder.Entity("ValousWorld.Web.Models.Entities.HomeBanner", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    b.Property<string>("ButtonText")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("DesktopImage")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("LinkUrl")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("MediaType")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("Position")
+                        .IsRequired()
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<string>("Subtitle")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("Title")
+                        .HasColumnType("longtext");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IsActive");
+
+                    b.HasIndex("Position");
+
+                    b.ToTable("HomeBanners");
+                });
+
             modelBuilder.Entity("ValousWorld.Web.Models.Entities.Order", b =>
                 {
                     b.Property<int>("OrderId")

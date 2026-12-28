@@ -44,6 +44,12 @@ public class HomeController : Controller
         ViewBag.TotalProducts = await _db.Products
             .CountAsync(p => p.IsActive && p.Category.IsActive);
 
+            ViewBag.HeroBanners = await _db.HomeBanners
+            .AsNoTracking()
+            .Where(b => b.IsActive)
+            .OrderByDescending(b => b.Id)
+            .ToListAsync();
+
         return View("~/Views/Home/Index.cshtml", products);
     }
 

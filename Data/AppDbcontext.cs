@@ -21,6 +21,7 @@ public class AppDbContext : DbContext
     public DbSet<OtpLog> OtpLogs => Set<OtpLog>();
     public DbSet<WebhookEvent> WebhookEvents => Set<WebhookEvent>();
     public DbSet<Announcement> Announcements => Set<Announcement>();
+    public DbSet<HomeBanner> HomeBanners => Set<HomeBanner>();
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Role>().HasIndex(r => r.RoleName).IsUnique();
@@ -156,6 +157,12 @@ public class AppDbContext : DbContext
             e.HasKey(a => a.AnnouncementId);
             e.HasIndex(a => a.DisplayOrder);
             e.HasIndex(a => a.IsActive);
+        });
+        modelBuilder.Entity<HomeBanner>(e =>
+        {
+            e.HasKey(b => b.Id);
+            e.HasIndex(b => b.Position);
+            e.HasIndex(b => b.IsActive);
         });
     }
 }
