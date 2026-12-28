@@ -1,0 +1,103 @@
+@model List<ValousWorld.Web.Models.Entities.Category>
+@{
+    var images = ViewBag.CategoryImages as Dictionary<int, string> ?? new Dictionary<int, string>();
+}
+@if (Model != null && Model.Any())
+{
+<section class="cat">
+    <h2>Shop by Category</h2>
+    <div class="cat-stage" id="catStage">
+        @foreach (var c in Model)
+        {
+            <a class="cat-card" href="/shop?categoryId=@c.CategoryId">
+                @if (images.TryGetValue(c.CategoryId, out var img))
+                {
+                    <img src="@img" alt="" loading="lazy" />
+                }
+                else
+                {
+                    <b aria-hidden="true">@(string.IsNullOrEmpty(c.Name) ? "" : c.Name.Substring(0, 1))</b>
+                }
+                <span><strong>@c.Name</strong><em>Explore</em></span>
+            </a>
+        }
+    </div>
+    <div class="cat-nav">
+        <button type="button" data-step="-1" aria-label="Previous category">‹</button>
+        <button type="button" data-step="1" aria-label="Next category">›</button>
+    </div>
+</section>
+
+<style>
+.cat{padding:clamp(36px,6vw,70px) 0 30px;background:radial-gradient(circle at 50% 30%,#2b2b31,#0d0d0f 70%);color:#fff;text-align:center;overflow:hidden}
+.cat h2{margin:0 16px;font-size:clamp(18px,3vw,28px);font-weight:900;letter-spacing:3px;text-transform:uppercase;color:#fff}
+.cat-stage{--w:clamp(170px,48vw,260px);position:relative;height:calc(var(--w)*1.35 + 60px);perspective:1100px;transform-style:preserve-3d;touch-action:pan-y}
+.cat-card{position:absolute;top:30px;left:50%;width:var(--w);height:calc(var(--w)*1.35);margin-left:calc(var(--w)/-2);border-radius:22px;overflow:hidden;background:linear-gradient(150deg,#c2185b,#3a0d24);color:#fff;text-decoration:none;filter:brightness(.4);transition:transform .7s cubic-bezier(.22,1,.36,1),filter .5s,opacity .5s,box-shadow .5s}
+.cat-card.on{filter:none;box-shadow:0 0 0 1px rgba(255,255,255,.5),0 0 55px rgba(255,255,255,.22)}
+.cat-card img{width:100%;height:100%;object-fit:cover;display:block}
+.cat-card b{display:grid;place-items:center;height:100%;font-size:110px;opacity:.35;text-transform:uppercase}
+.cat-card span{position:absolute;left:0;right:0;bottom:0;padding:50px 12px 18px;background:linear-gradient(transparent,rgba(0,0,0,.85))}
+.cat-card strong{display:block;font-size:17px;letter-spacing:1.5px;text-transform:uppercase}
+.cat-card em{display:inline-block;margin-top:10px;padding:7px 18px;border-radius:99px;background:#fff;color:#111;font-size:10px;font-style:normal;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;opacity:0;transform:translateY(8px);transition:.4s}
+.cat-card.on em{opacity:1;transform:none}
+.cat-nav{display:flex;justify-content:center;gap:14px}
+.cat-nav button{width:42px;height:42px;border:1px solid rgba(255,255,255,.35);border-radius:50%;background:transparent;color:#fff;font-size:22px;cursor:pointer}
+.cat-nav button:hover{background:#fff;color:#111}
+@@media (prefers-reduced-motion:reduce){.cat-card,.cat-card em{transition:none}}
+/* full-screen, background image, wide spread, creamy borders */
+.cat{box-sizing:border-box;width:98%;margin:16px auto;height:100vh;height:100svh;min-height:560px;padding:clamp(24px,5vh,56px) 0;display:flex;flex-direction:column;gap:clamp(12px,3vh,28px);border-radius:24px;background:transparent url('/images/ecategorybg.png') center/cover no-repeat}
+.cat h2{text-shadow:0 2px 12px rgba(0,0,0,.6)}
+.cat-stage{--w:clamp(200px,26vw,400px);flex:1;min-height:0;height:auto}
+@@media (max-width:600px){.cat-stage{--w:64vw}}
+.cat-card{top:50%;margin-top:0;translate:0 -50%;height:min(calc(100% - 32px),calc(var(--w)*1.45));box-sizing:border-box;border:5px solid #f5efdf;filter:brightness(.6)}
+.cat-card.on{filter:none;box-shadow:0 18px 50px rgba(0,0,0,.4)}
+.cat-nav button{background:rgba(0,0,0,.55);border-color:#f5efdf}
+</style>
+
+<script>
+(function () {
+    const stage = document.getElementById('catStage');
+    const box = stage.parentElement;
+    const cards = [...stage.querySelectorAll('.cat-card')];
+    const n = cards.length, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let cur = 0, hold = false, x = null, swiped = false;
+
+    function show(i) {
+        cur = (i + n) % n;
+        const w = cards[0].offsetWidth;
+        // spread the two cards on each side out to the section edges
+        const step = innerWidth <= 600 ? w * .72 : Math.max(w * .6, (stage.clientWidth - w * .75) / 4 * 1.1);
+        cards.forEach((c, k) => {
+            let d = (k - cur + n) % n;
+            if (d > n / 2) d -= n;
+            const a = Math.abs(d);
+            c.style.transform = `translateX(${d * step}px) translateZ(${-a * 90}px) rotateY(${-Math.sign(d) * 32}deg)`;
+            c.style.zIndex = 10 - a;
+            c.style.opacity = a > 2 ? 0 : 1;
+            c.style.pointerEvents = a > 2 ? 'none' : '';
+            c.classList.toggle('on', d === 0);
+        });
+    }
+    stage.addEventListener('click', e => {
+        const c = e.target.closest('.cat-card');
+        if (swiped) { e.preventDefault(); swiped = false; return; }
+        if (c && cards.indexOf(c) !== cur) { e.preventDefault(); show(cards.indexOf(c)); }
+    });
+    box.querySelectorAll('[data-step]').forEach(b => b.addEventListener('click', () => show(cur + +b.dataset.step)));
+    stage.addEventListener('focusin', e => { if (e.target.matches(':focus-visible')) show(cards.indexOf(e.target)); });
+    stage.addEventListener('pointerdown', e => { x = e.clientX; swiped = false; });
+    stage.addEventListener('pointerup', e => {
+        if (x !== null && Math.abs(e.clientX - x) > 40) { swiped = true; show(cur + (e.clientX < x ? 1 : -1)); }
+        x = null;
+    });
+    stage.addEventListener('dragstart', e => e.preventDefault());
+    box.addEventListener('pointerenter', () => hold = true);
+    box.addEventListener('pointerleave', () => hold = false);
+    box.addEventListener('focusin', () => hold = true);
+    box.addEventListener('focusout', () => hold = false);
+    addEventListener('resize', () => show(cur));
+    setInterval(() => { if (!hold && !still && !document.hidden && n > 1) show(cur + 1); }, 3500);
+    show(0);
+})();
+</script>
+}

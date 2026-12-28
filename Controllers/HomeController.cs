@@ -6,7 +6,7 @@ namespace ValousWorld.Web.Controllers;
 
 public class HomeController : Controller
 {
-    private const int PageSize = 10;   // 2 rows × 5 cols (desktop), 5 rows × 2 cols (mobile)
+    private const int PageSize = 5; 
 
     private readonly AppDbContext _db;
     public HomeController(AppDbContext db) => _db = db;
@@ -40,6 +40,21 @@ public class HomeController : Controller
             .Where(c => c.IsActive)
             .OrderBy(c => c.Name)
             .ToListAsync();
+
+            // ---------- latest uploaded product image for each category ----------
+            var latestPerCategory = await _db.Products.AsNoTracking()
+                .Where(p => p.IsActive
+                            && p.Category.IsActive
+                            && !string.IsNullOrEmpty(p.Image1))
+                .OrderByDescending(p => p.CreatedAt)
+                .ThenByDescending(p => p.ProductId)
+                .Select(p => new { p.CategoryId, p.Image1 })
+                .ToListAsync();
+
+            ViewBag.CategoryImages = latestPerCategory
+                .GroupBy(p => p.CategoryId)
+                .ToDictionary(g => g.Key, g => g.First().Image1);    
+
 
         ViewBag.TotalProducts = await _db.Products
             .CountAsync(p => p.IsActive && p.Category.IsActive);

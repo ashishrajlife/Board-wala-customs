@@ -121,7 +121,7 @@ else
                             {
                                 <span class="save-badge">SAVE @p.SavePercent%</span>
                             }
-                            <img src="@p.PrimaryImageUrl" alt="@p.Name" loading="lazy" />
+                           <img src="@p.Image1" alt="@p.Name" loading="lazy" />
                             @if (!isOutOfStock) { <button type="button" class="quick-add">ADD TO CART</button> }
                         </div>
                         <div class="product-info">
@@ -149,6 +149,7 @@ else
         }
     </div>
 </section>
+<partial name="~/Views/Home/_CategoryShowcase.cshtml" model="(List<Category>)ViewBag.Categories" />
 @if (instaAds.Any())
 {
     <partial name="~/Views/Home/_InstaSlider.cshtml" model="instaAds" />
