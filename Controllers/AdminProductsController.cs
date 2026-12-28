@@ -314,6 +314,78 @@ public class AdminProductsController : Controller
     }
 
     // ============================================================
+    // BULK DELETE
+    // ============================================================
+    [HttpPost, Route("BulkDelete")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> BulkDelete(List<int> ids)
+    {
+        if (ids == null || ids.Count == 0)
+        {
+            TempData["Error"] = "No products selected.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        var products = await _db.Products
+            .Where(p => ids.Contains(p.ProductId))
+            .ToListAsync();
+
+        if (products.Count == 0)
+        {
+            TempData["Error"] = "Selected products not found.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        // 1. Ordered products cannot be deleted
+        var orderedIds = await _db.OrderItems
+            .Where(o => ids.Contains(o.ProductId))
+            .Select(o => o.ProductId)
+            .Distinct()
+            .ToListAsync();
+
+        var deletable = products.Where(p => !orderedIds.Contains(p.ProductId)).ToList();
+        var skipped   = products.Where(p =>  orderedIds.Contains(p.ProductId)).ToList();
+
+        if (deletable.Count == 0)
+        {
+            TempData["Error"] = "None of the selected products can be deleted — they have existing orders. Set them to Inactive instead.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        var imgs = deletable
+            .SelectMany(p => new[] { p.Image1, p.Image2, p.Image3, p.Image4, p.VideoUrl })
+            .ToList();
+
+        try
+        {
+            // 2. Remove from carts
+            var cartItems = await _db.CartItems
+                .Where(c => ids.Contains(c.ProductId))
+                .ToListAsync();
+            _db.CartItems.RemoveRange(cartItems);
+
+            // 3. Delete products
+            _db.Products.RemoveRange(deletable);
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateException)
+        {
+            TempData["Error"] = "Some products could not be deleted because they are still referenced by other data. Set them to Inactive instead.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        // 4. Delete image files
+        foreach (var img in imgs)
+            _files.DeleteImage(img);
+
+        TempData["Success"] = skipped.Count > 0
+            ? $"Deleted {deletable.Count} product(s). {skipped.Count} skipped (existing orders)."
+            : $"Deleted {deletable.Count} product(s).";
+
+        return RedirectToAction(nameof(Index));
+    }
+
+    // ============================================================
     // HELPERS
     // ============================================================
     private async Task LoadCategoriesAsync(int? selected = null)
