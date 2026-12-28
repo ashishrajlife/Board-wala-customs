@@ -39,31 +39,106 @@ public class AdminController : Controller
     }
 
     // ================= BANNER CONFIG =================
-
     [HttpGet]
-    public async Task<IActionResult> Banners()
-    {
-        var banners = await _db.HomeBanners
-            .AsNoTracking()
-            .OrderByDescending(b => b.Id)
-            .ToListAsync();
+public async Task<IActionResult> Banners()
+{
+    var banners = await _db.HomeBanners
+        .AsNoTracking()
+        .OrderByDescending(b => b.Id)
+        .ToListAsync();
 
-        return View("~/Views/Admin/Banners.cshtml", banners);
+    ViewBag.Categories = await _db.Categories
+        .AsNoTracking()
+        .Where(c => c.IsActive)
+        .OrderBy(c => c.Name)
+        .ToListAsync();
+
+    ViewBag.Products = await _db.Products
+    .AsNoTracking()
+    .Where(p => p.IsActive)
+    .OrderBy(p => p.Name)
+    .Select(p => new { p.ProductId, p.Name, p.CategoryId })
+    .ToListAsync();
+
+    return View("~/Views/Admin/Banners.cshtml", banners);
+}
+
+[HttpPost]
+[ValidateAntiForgeryToken]
+[RequestSizeLimit(104_857_600)]
+public async Task<IActionResult> CreateBanner(
+    IFormFile file,
+    [FromServices] IWebHostEnvironment env,
+    int? categoryId,
+    int? productId)
+{
+    if (file == null || file.Length <= 0)
+    {
+        TempData["Error"] = "Select an image or video file.";
+        return RedirectToAction(nameof(Banners));
     }
 
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    [RequestSizeLimit(104_857_600)]
-    public async Task<IActionResult> CreateBanner(
-        IFormFile file,
-        [FromServices] IWebHostEnvironment env)
+    var ext = Path.GetExtension(file.FileName);
+    var isImage = AllowedImageExts.Contains(ext);
+    var isVideo = AllowedVideoExts.Contains(ext);
+    if (!isImage && !isVideo)
     {
-        if (file == null || file.Length <= 0)
-        {
-            TempData["Error"] = "Select an image or video file.";
-            return RedirectToAction(nameof(Banners));
-        }
+        TempData["Error"] = "Only .jpg, .jpeg, .png, .webp, .mp4, .webm allowed.";
+        return RedirectToAction(nameof(Banners));
+    }
 
+    var uploadRoot = Path.Combine(env.WebRootPath, "uploads", "banners");
+    Directory.CreateDirectory(uploadRoot);
+
+    var safeName = $"{Guid.NewGuid():N}{ext.ToLowerInvariant()}";
+    var diskPath = Path.Combine(uploadRoot, safeName);
+
+    await using (var stream = System.IO.File.Create(diskPath))
+    {
+        await file.CopyToAsync(stream);
+    }
+
+    // Build LinkUrl based on dropdown selection:
+    // product selected → /product/{id}
+    // only category → /category/{id}
+    // neither → null (Explore button hidden)
+    string? linkUrl = null;
+    if (productId.HasValue && productId.Value > 0)
+        linkUrl = $"/product/{productId.Value}";
+    else if (categoryId.HasValue && categoryId.Value > 0)
+        linkUrl = $"/category/{categoryId.Value}";
+
+    _db.HomeBanners.Add(new HomeBanner
+    {
+        Position = "Hero",
+        MediaType = isVideo ? "video" : "image",
+        DesktopImage = $"/uploads/banners/{safeName}",
+        ButtonText = linkUrl != null ? "Explore" : null,
+        LinkUrl = linkUrl,
+        IsActive = true,
+        DisplayOrder = 1
+    });
+
+    await _db.SaveChangesAsync();
+    TempData["Success"] = "Banner uploaded.";
+    return RedirectToAction(nameof(Banners));
+}
+
+[HttpPost]
+[ValidateAntiForgeryToken]
+[RequestSizeLimit(104_857_600)]
+public async Task<IActionResult> EditBanner(
+    int id,
+    IFormFile? file,
+    [FromServices] IWebHostEnvironment env,
+    int? categoryId,
+    int? productId)
+{
+    var banner = await _db.HomeBanners.FindAsync(id);
+    if (banner == null) return NotFound();
+
+    if (file != null && file.Length > 0)
+    {
         var ext = Path.GetExtension(file.FileName);
         var isImage = AllowedImageExts.Contains(ext);
         var isVideo = AllowedVideoExts.Contains(ext);
@@ -71,6 +146,15 @@ public class AdminController : Controller
         {
             TempData["Error"] = "Only .jpg, .jpeg, .png, .webp, .mp4, .webm allowed.";
             return RedirectToAction(nameof(Banners));
+        }
+
+        if (!string.IsNullOrWhiteSpace(banner.DesktopImage) &&
+            banner.DesktopImage.StartsWith("/uploads/banners/"))
+        {
+            var relative = banner.DesktopImage.TrimStart('/').Replace('/', Path.DirectorySeparatorChar);
+            var fullPath = Path.Combine(env.WebRootPath, relative);
+            if (System.IO.File.Exists(fullPath))
+                System.IO.File.Delete(fullPath);
         }
 
         var uploadRoot = Path.Combine(env.WebRootPath, "uploads", "banners");
@@ -84,71 +168,24 @@ public class AdminController : Controller
             await file.CopyToAsync(stream);
         }
 
-        _db.HomeBanners.Add(new HomeBanner
-        {
-            Position = "Hero",
-            MediaType = isVideo ? "video" : "image",
-            DesktopImage = $"/uploads/banners/{safeName}",
-            IsActive = true,
-            DisplayOrder = 1
-        });
-
-        await _db.SaveChangesAsync();
-        TempData["Success"] = "Banner uploaded.";
-        return RedirectToAction(nameof(Banners));
+        banner.MediaType = isVideo ? "video" : "image";
+        banner.DesktopImage = $"/uploads/banners/{safeName}";
     }
 
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    [RequestSizeLimit(104_857_600)]
-    public async Task<IActionResult> EditBanner(
-        int id,
-        IFormFile? file,
-        [FromServices] IWebHostEnvironment env)
-    {
-        var banner = await _db.HomeBanners.FindAsync(id);
-        if (banner == null) return NotFound();
+    // Update LinkUrl from dropdowns
+    string? linkUrl = null;
+    if (productId.HasValue && productId.Value > 0)
+        linkUrl = $"/product/{productId.Value}";
+    else if (categoryId.HasValue && categoryId.Value > 0)
+        linkUrl = $"/category/{categoryId.Value}";
 
-        if (file != null && file.Length > 0)
-        {
-            var ext = Path.GetExtension(file.FileName);
-            var isImage = AllowedImageExts.Contains(ext);
-            var isVideo = AllowedVideoExts.Contains(ext);
-            if (!isImage && !isVideo)
-            {
-                TempData["Error"] = "Only .jpg, .jpeg, .png, .webp, .mp4, .webm allowed.";
-                return RedirectToAction(nameof(Banners));
-            }
+    banner.LinkUrl = linkUrl;
+    banner.ButtonText = linkUrl != null ? "Explore" : null;
 
-            // Delete old file
-            if (!string.IsNullOrWhiteSpace(banner.DesktopImage) &&
-                banner.DesktopImage.StartsWith("/uploads/banners/"))
-            {
-                var relative = banner.DesktopImage.TrimStart('/').Replace('/', Path.DirectorySeparatorChar);
-                var fullPath = Path.Combine(env.WebRootPath, relative);
-                if (System.IO.File.Exists(fullPath))
-                    System.IO.File.Delete(fullPath);
-            }
-
-            var uploadRoot = Path.Combine(env.WebRootPath, "uploads", "banners");
-            Directory.CreateDirectory(uploadRoot);
-
-            var safeName = $"{Guid.NewGuid():N}{ext.ToLowerInvariant()}";
-            var diskPath = Path.Combine(uploadRoot, safeName);
-
-            await using (var stream = System.IO.File.Create(diskPath))
-            {
-                await file.CopyToAsync(stream);
-            }
-
-            banner.MediaType = isVideo ? "video" : "image";
-            banner.DesktopImage = $"/uploads/banners/{safeName}";
-        }
-
-        await _db.SaveChangesAsync();
-        TempData["Success"] = "Banner updated.";
-        return RedirectToAction(nameof(Banners));
-    }
+    await _db.SaveChangesAsync();
+    TempData["Success"] = "Banner updated.";
+    return RedirectToAction(nameof(Banners));
+}
 
     [HttpPost]
     [ValidateAntiForgeryToken]

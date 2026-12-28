@@ -63,17 +63,6 @@
            ============================================================ */
         @@media (min-width: 901px) {
 
-            .site-header .header-inner {
-                position: relative;
-                min-height: 82px;
-                display: flex;
-                align-items: center;
-                justify-content: space-between;
-                width: 100%;
-                padding-left: 20px;
-                padding-right: 20px;
-            }
-
             /* LEFT LOGO IMAGE */
             .header-logo-image {
                 position: absolute;
@@ -84,14 +73,26 @@
                 align-items: center;
                 z-index: 5;
             }
-
-            .header-logo-image img {
-                height: 70px;
-                width: auto;
-                object-fit: contain;
-                display: block;
+            @@media (min-width: 901px) {
+                .site-header .header-inner {
+                    position: relative;
+                    min-height: 58px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    width: 100%;
+                    padding-left: 20px;
+                    padding-right: 20px;
+                }
+                .header-logo-image img {
+                    height: 44px;
+                    width: auto;
+                    object-fit: contain;
+                    display: block;
+                }
+                /* shrink center logo too */
+                .site-header .brand-logo .brand-logo-center { height: 44px; width: auto; }
             }
-
             /* CENTER LOGO */
             .site-header .brand-logo {
                 position: absolute;
@@ -171,7 +172,7 @@
                 align-items: center;
                 justify-content: space-between;
                 position: relative;
-                min-height: 60px;
+                min-height: 52px;
                 padding-left: 16px;
                 padding-right: 16px;
             }

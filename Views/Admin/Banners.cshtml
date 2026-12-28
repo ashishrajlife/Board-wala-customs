@@ -1,6 +1,22 @@
 @model List<ValousWorld.Web.Models.Entities.HomeBanner>
 @{
     ViewData["Title"] = "Banner Configuration";
+    var categories = (List<ValousWorld.Web.Models.Entities.Category>)(ViewBag.Categories ?? new List<ValousWorld.Web.Models.Entities.Category>());
+    IEnumerable<dynamic> products = ViewBag.Products ?? Enumerable.Empty<dynamic>();
+
+    // Helper: read product id from "/product/12"
+    int? ParseProductId(string? url)
+    {
+        if (string.IsNullOrEmpty(url)) return null;
+        if (url.StartsWith("/product/") && int.TryParse(url.Substring("/product/".Length), out var pid)) return pid;
+        return null;
+    }
+    int? ParseCategoryId(string? url)
+    {
+        if (string.IsNullOrEmpty(url)) return null;
+        if (url.StartsWith("/category/") && int.TryParse(url.Substring("/category/".Length), out var cid)) return cid;
+        return null;
+    }
 }
 
 <section class="admin-page container">
@@ -42,11 +58,34 @@
             <div id="bannerPreviewList" class="banner-preview-list"></div>
         </div>
 
+        <div class="banner-link-grid">
+            <div>
+                <label for="categoryId">Redirect to Category (Optional)</label>
+                <select id="categoryId" name="categoryId">
+                    <option value="">— None —</option>
+                    @foreach (var c in categories)
+                    {
+                        <option value="@c.CategoryId">@c.Name</option>
+                    }
+                </select>
+            </div>
+            <div>
+                <label for="productId">Redirect to Product (Optional)</label>
+                <select id="productId" name="productId">
+                    <option value="">— None —</option>
+                    @foreach (var p in products)
+                    {
+                        <option value="@p.ProductId" data-cat="@p.CategoryId">@p.Name</option>
+                    }
+                </select>
+            </div>
+        </div>
+
         <p class="banner-note">
-            <strong>Recommended original size:</strong>
-            Image: <strong>1920 × 1080 px</strong> (16:9) &nbsp;|&nbsp;
-            Video: <strong>1920 × 1080 px</strong>, MP4/WebM, under 50 MB.<br />
-            The hero area stretches video to cover the full width and auto-adjusts images to fit.
+            <strong>Explore button behavior:</strong>
+            Product selected → redirects to that product page. &nbsp;
+            Only category selected → redirects to that category page. &nbsp;
+            Neither selected → Explore button will not appear on the banner.
         </p>
 
         <button type="submit" class="btn-primary">Upload Banner</button>
@@ -59,7 +98,7 @@
                 <tr>
                     <th>Preview</th>
                     <th>Type</th>
-                    <th>Path</th>
+                    <th>Redirect</th>
                     <th>Status</th>
                     <th>Actions</th>
                 </tr>
@@ -75,6 +114,9 @@
                 }
                 @foreach (var b in Model)
                 {
+                    var currentProductId = ParseProductId(b.LinkUrl);
+                    var currentCategoryId = ParseCategoryId(b.LinkUrl);
+
                     <tr>
                         <td class="thumb-cell">
                             @if (b.MediaType == "video")
@@ -87,21 +129,44 @@
                             }
                         </td>
                         <td>@b.MediaType</td>
-                        <td style="font-size:11px;color:#666;word-break:break-all;">@b.DesktopImage</td>
+                        <td style="font-size:11px;color:#666;word-break:break-all;">
+                            @(string.IsNullOrEmpty(b.LinkUrl) ? "—" : b.LinkUrl)
+                        </td>
                         <td>@(b.IsActive ? "Active" : "Hidden")</td>
                         <td class="actions-cell">
                             <form method="post"
                                   action="/Admin/EditBanner"
                                   enctype="multipart/form-data"
-                                  style="display:inline-flex;align-items:center;gap:6px;">
+                                  class="edit-banner-form">
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="id" value="@b.Id" />
-                                <input type="file"
-                                       name="file"
-                                       accept=".jpg,.jpeg,.png,.webp,.mp4,.webm"
-                                       style="font-size:11px;max-width:140px;" />
-                                @* <button type="submit" class="btn-outline">Replace</button> *@
+
+                                <div class="edit-banner-row">
+                                    <input type="file"
+                                           name="file"
+                                           accept=".jpg,.jpeg,.png,.webp,.mp4,.webm"
+                                           style="font-size:11px;max-width:130px;" />
+
+                                    @* <select name="categoryId" class="mini-select" style="font-size:11px;max-width:120px;">
+                                        <option value="">Category…</option>
+                                        @foreach (var c in categories)
+                                        {
+                                            <option value="@c.CategoryId" selected="@(currentCategoryId == c.CategoryId)">@c.Name</option>
+                                        }
+                                    </select>
+
+                                    <select name="productId" class="mini-select" style="font-size:11px;max-width:130px;">
+                                        <option value="">Product…</option>
+                                        @foreach (var p in products)
+                                        {
+                                            <option value="@p.ProductId" selected="@(currentProductId == p.ProductId)">@p.Name</option>
+                                        }
+                                    </select>
+
+                                    <button type="submit" class="btn-outline">Save</button> *@
+                                </div>
                             </form>
+
                             <form method="post"
                                   action="/Admin/DeleteBanner"
                                   style="display:inline;"
@@ -133,11 +198,13 @@
         letter-spacing: 0.8px;
         margin-bottom: 6px;
     }
-    .banner-config-card input[type=file] {
+    .banner-config-card input[type=file],
+    .banner-config-card select {
         width: 100%;
         padding: 10px;
         border: 1.5px solid #d9d9d9;
         font-size: 13px;
+        background: #fff;
     }
     .banner-upload-row { margin-bottom: 14px; }
     .banner-preview-list {
@@ -153,6 +220,12 @@
         object-fit: cover;
         border: 1px solid #000;
         background: #000;
+    }
+    .banner-link-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+        margin-bottom: 14px;
     }
     .banner-note {
         font-size: 12px;
@@ -177,8 +250,17 @@
         object-fit: cover;
         background: #000;
     }
-    .actions-cell { white-space: nowrap; display: flex; gap: 8px; flex-wrap: wrap; }
+    .actions-cell { white-space: nowrap; }
+    .edit-banner-form { display: block; margin-bottom: 8px; }
+    .edit-banner-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+    }
+    .mini-select { padding: 4px 6px !important; border: 1px solid #ccc !important; }
     @@media (max-width: 820px) {
+        .banner-link-grid { grid-template-columns: 1fr; }
         .banner-table { font-size: 12px; }
         .thumb-cell img, .thumb-cell video { width: 80px; height: 48px; }
     }
@@ -204,6 +286,25 @@
                 }
                 list.appendChild(el);
             });
+        });
+    })();
+
+    // Product dropdown: filter by chosen category (visual helper only — all products still available)
+    (function () {
+        const catSel = document.getElementById('categoryId');
+        const prodSel = document.getElementById('productId');
+        if (!catSel || !prodSel) return;
+
+        catSel.addEventListener('change', () => {
+            const catId = catSel.value;
+            Array.from(prodSel.options).forEach(opt => {
+                if (!opt.value) return;
+                const optCat = opt.getAttribute('data-cat');
+                opt.hidden = !!(catId && optCat && optCat !== catId);
+            });
+            if (catId && prodSel.selectedOptions[0] && prodSel.selectedOptions[0].hidden) {
+                prodSel.value = '';
+            }
         });
     })();
 </script>
