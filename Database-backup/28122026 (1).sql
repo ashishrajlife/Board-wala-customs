@@ -213,7 +213,7 @@ CREATE TABLE `homebanners` (
   PRIMARY KEY (`Id`),
   KEY `IX_HomeBanners_IsActive` (`IsActive`),
   KEY `IX_HomeBanners_Position` (`Position`)
-) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=10 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -222,7 +222,6 @@ CREATE TABLE `homebanners` (
 
 LOCK TABLES `homebanners` WRITE;
 /*!40000 ALTER TABLE `homebanners` DISABLE KEYS */;
-INSERT INTO `homebanners` VALUES (7,'Hero','video','/uploads/banners/82a6c373a7aa4667846eb2d7a9c79d32.mp4',NULL,NULL,NULL,NULL,1,1);
 /*!40000 ALTER TABLE `homebanners` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -244,7 +243,7 @@ CREATE TABLE `instagramads` (
   PRIMARY KEY (`Id`),
   KEY `IX_InstagramAds_DisplayOrder` (`DisplayOrder`),
   KEY `IX_InstagramAds_IsActive` (`IsActive`)
-) ENGINE=InnoDB AUTO_INCREMENT=13 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=16 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -253,7 +252,7 @@ CREATE TABLE `instagramads` (
 
 LOCK TABLES `instagramads` WRITE;
 /*!40000 ALTER TABLE `instagramads` DISABLE KEYS */;
-INSERT INTO `instagramads` VALUES (4,'https://www.instagram.com/reel/DZozcnXPM59/','reel',2,1,'2026-12-28 18:34:40.970143',NULL),(5,'https://www.instagram.com/reel/DQmLiQ9gKZt/','reel',3,1,'2026-12-28 18:34:47.390236',NULL),(6,'https://www.instagram.com/reel/DOaxrYND_23/','reel',4,1,'2026-12-28 18:34:54.470806',NULL),(7,'https://www.instagram.com/p/DfaBxtZN77I/','post',5,1,'2026-12-28 18:35:07.960562',NULL),(8,'https://www.instagram.com/p/DfZkOXhAtFO/','post',6,1,'2026-12-28 18:35:14.724190',NULL),(9,'https://www.instagram.com/p/DfZkOXhAtFO/','post',7,1,'2026-12-28 18:35:16.771446',NULL),(10,'https://www.instagram.com/p/DfZkOXhAtFO/','post',8,1,'2026-12-28 18:35:18.690031',NULL),(11,'https://www.instagram.com/p/DfZkOXhAtFO/','post',9,1,'2026-12-28 18:35:20.086603',NULL),(12,'https://www.instagram.com/share/G1uW9GO_A','post',10,1,'2026-12-28 19:08:44.920954',NULL);
+INSERT INTO `instagramads` VALUES (13,'https://www.instagram.com/share/H7-q4gUdz','reel',1,1,'2026-12-28 20:54:44.335790','/uploads/instagram/e567bb21e3014c389c711c99028ea89e.mp4'),(14,'https://www.instagram.com/share/BmqYmyaO0M','reel',2,1,'2026-12-28 20:56:51.807271','/uploads/instagram/788267bc356f4e5abe020e6b0ff3234e.mp4'),(15,'https://www.instagram.com/share/CSa17JT1Y7','reel',3,1,'2026-12-28 20:58:33.224662','/uploads/instagram/a4c43b881d5049c7a6f38ad525c96559.mp4');
 /*!40000 ALTER TABLE `instagramads` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -470,7 +469,7 @@ CREATE TABLE `products` (
   `VoucherMinOrderValue` decimal(10,2) DEFAULT NULL,
   `VoucherMaxDiscount` decimal(10,2) DEFAULT NULL,
   `VoucherValidUntil` datetime(6) DEFAULT NULL,
-  `VoucherIsActive` tinyint(1) NOT NULL,
+  `VoucherIsActive` tinyint(1) NOT NULL DEFAULT '0',
   `IsActive` tinyint(1) NOT NULL,
   `IsFeatured` tinyint(1) NOT NULL,
   `IsNewArrival` tinyint(1) NOT NULL,
@@ -485,7 +484,7 @@ CREATE TABLE `products` (
   UNIQUE KEY `IX_Products_ProductId` (`ProductId`),
   KEY `IX_Products_CategoryId` (`CategoryId`),
   CONSTRAINT `FK_Products_Categories_CategoryId` FOREIGN KEY (`CategoryId`) REFERENCES `categories` (`CategoryId`) ON DELETE RESTRICT
-) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=121 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -494,7 +493,6 @@ CREATE TABLE `products` (
 
 LOCK TABLES `products` WRITE;
 /*!40000 ALTER TABLE `products` DISABLE KEYS */;
-INSERT INTO `products` VALUES (1,'T-Shirt','lorem ipsum dolor sit amet consectetur adipiscing elit aliqua atque non cum soluta harum et ','lorem ipsum dolor sit amet consectetur adipiscing elit aliqua atque non cum soluta harum et ex libero quibusdam deleniti amet tempor et occaecat id placeat eum occaecat nisi dolore harum aliqua cum consequat amet et quas culpa omnis similique irure culpa dolorem ut in culpa temporibus ut rerum fugiat dolore',999.00,NULL,NULL,1,'S,M,L,XL','Maroon,Balck,Brown','/uploads/products/2026/10/6a5d9588bbe34ca79b5acddc21809098.jpeg','/uploads/products/2026/10/5a01ee9b0e5b42069b063c0d8813378e.jpeg','/uploads/products/2026/10/7e21cd4fc5754ac4822f8a43ed09a56c.webp','/uploads/products/2026/10/eb752d724c744fb49ddef47dc09daf09.webp','/uploads/products/videos/2026/10/9a02d5737d7448e7891073f61a93a660.mp4',NULL,'Valous world','100% Cotton ','240','Embroediery','Round Neck','Relaxed Fit','India','Machine Wash',NULL,NULL,NULL,NULL,'7-Days-Return, Free Shipping','Kurta100',20,1500.00,NULL,'2026-10-21 21:58:00.000000',1,1,0,1,100,'2026-10-12 16:38:03.485446','2026-10-24 23:42:34.727002',500,NULL,NULL,NULL),(2,'Boot Cut Pants for men','Lorem ipsum is a standardized placeholder or dummy text used widely in graphic de','Lorem ipsum is a standardized placeholder or dummy text used widely in graphic de',999.00,499.00,50,3,'S,M,L,Free size','Black','/uploads/products/2026/10/e55a974c396e4d9fa559d87e8f72b03e.webp','/uploads/products/2026/10/5ab167711d3449bbab8a85afb50d19d5.webp','/uploads/products/2026/10/79a4bf09565e43e095063fc059009fb5.webp',NULL,'/uploads/products/videos/2026/10/010558bf01f349e6b4145e4d19c62b85.mp4',NULL,'H&M','100% Cotton ','250',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'BOOT10',10,1300.00,NULL,'2026-10-20 19:48:00.000000',1,1,0,1,100,'2026-10-17 14:19:46.111406','2026-10-24 23:42:05.046213',500,NULL,NULL,NULL),(3,'Kurta for girls','Lorem ipsum is a standardized placeholder or dummy text used widely in graphic de',NULL,599.00,NULL,NULL,8,NULL,NULL,'/uploads/products/2026/10/37d777ca237d425781704609f5996622.webp','/uploads/products/2026/10/50481919f3344f0da62b0bb6a5e8aaf9.webp','/uploads/products/2026/10/2af96b5a3318435083eeaf58c4c5e622.webp','/uploads/products/2026/10/40e5f68694a6451998292287aec9fabb.webp','/uploads/products/videos/2026/10/f1f20d19a0904a038f7e4715a9fcd3e1.mp4',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'Kurta1000',100,499.00,100.00,'2026-11-07 21:00:00.000000',0,1,0,1,100,'2026-10-17 14:21:47.911433','2026-10-25 00:05:17.982538',500,NULL,NULL,NULL);
 /*!40000 ALTER TABLE `products` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -630,4 +628,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-12-29  1:12:33
+-- Dump completed on 2026-12-29  4:30:18
