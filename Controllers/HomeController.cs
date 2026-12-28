@@ -6,7 +6,7 @@ namespace ValousWorld.Web.Controllers;
 
 public class HomeController : Controller
 {
-    private const int PageSize = 24;   // 4 rows × 6 cols (desktop), 12 rows × 2 cols (mobile)
+    private const int PageSize = 10;   // 2 rows × 5 cols (desktop), 5 rows × 2 cols (mobile)
 
     private readonly AppDbContext _db;
     public HomeController(AppDbContext db) => _db = db;

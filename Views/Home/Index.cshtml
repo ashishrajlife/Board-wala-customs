@@ -143,36 +143,9 @@ else
                 }
             </div>
 
-            @if (totalPages > 1)
-            {
-                <nav class="pagination" aria-label="Product pagination">
-                    @if (currentPage > 1) { <a href="?page=@(currentPage - 1)#products-top" class="page-btn page-arrow">« Prev</a> }
-                    else { <span class="page-btn page-arrow disabled">« Prev</span> }
-
-                    @{
-                        int showFrom = Math.Max(1, currentPage - 2);
-                        int showTo   = Math.Min(totalPages, currentPage + 2);
-                        if (showFrom > 1)
-                        {
-                            <a href="?page=1#products-top" class="page-btn">1</a>
-                            if (showFrom > 2) { <span class="page-dots">…</span> }
-                        }
-                        for (int i = showFrom; i <= showTo; i++)
-                        {
-                            if (i == currentPage) { <span class="page-btn active">@i</span> }
-                            else { <a href="?page=@i#products-top" class="page-btn">@i</a> }
-                        }
-                        if (showTo < totalPages)
-                        {
-                            if (showTo < totalPages - 1) { <span class="page-dots">…</span> }
-                            <a href="?page=@totalPages#products-top" class="page-btn">@totalPages</a>
-                        }
-                    }
-
-                    @if (currentPage < totalPages) { <a href="?page=@(currentPage + 1)#products-top" class="page-btn page-arrow">Next »</a> }
-                    else { <span class="page-btn page-arrow disabled">Next »</span> }
-                </nav>
-            }
+            <div class="shop-all-wrap">
+                <a href="/shop" class="shop-all-btn">Shop All</a>
+            </div>
         }
     </div>
 </section>
@@ -367,6 +340,12 @@ else
         .page-btn { min-width: 36px; height: 36px; padding: 0 10px; font-size: 12px; }
         .page-arrow { min-width: 64px; }
     }
+    /* home: 2 rows x 5 columns (5 rows x 2 on phones) */
+    .products-section .products-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(10px, 1.6vw, 22px); }
+    @@media (max-width: 899px) { .products-section .products-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .shop-all-wrap { display: flex; justify-content: center; margin-top: 36px; }
+    .shop-all-btn { padding: 14px 46px; border: 1.5px solid #111; border-radius: 99px; background: #111; color: #fff; font-size: 12px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; text-decoration: none; transition: background .2s, color .2s; }
+    .shop-all-btn:hover { background: #fff; color: #111; }
     </style>
 
 <script>
