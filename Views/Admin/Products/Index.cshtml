@@ -13,7 +13,17 @@
     var plural = totalCount == 1 ? "" : "s";
     var countLabel = $"{totalCount} product{plural} in your catalogue";
 
-    string PageUrl(int p) => p <= 1 ? "/Admin/Products" : $"/Admin/Products?page={p}";
+    string searchQuery = ViewBag.SearchQuery as string ?? "";
+
+    string PageUrl(int p)
+    {
+        var parts = new List<string>();
+        if (!string.IsNullOrWhiteSpace(searchQuery))
+            parts.Add($"q={Uri.EscapeDataString(searchQuery)}");
+        if (p > 1)
+            parts.Add($"page={p}");
+        return parts.Count == 0 ? "/Admin/Products" : "/Admin/Products?" + string.Join("&", parts);
+    }
 
     List<int> PageWindow()
     {
@@ -55,6 +65,27 @@
         </div>
     </div>
 
+    <!-- ============ SEARCH BAR ============ -->
+    <form method="get" action="/Admin/Products" class="admin-search-form">
+        <div class="admin-search-wrap">
+            <svg class="admin-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"/>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <input type="text"
+                name="q"
+                value="@searchQuery"
+                class="admin-search-input"
+                placeholder="Search by name, SKU, brand or category…"
+                autocomplete="off" />
+            @if (!string.IsNullOrWhiteSpace(searchQuery))
+            {
+                <a href="/Admin/Products" class="admin-search-clear" aria-label="Clear search">×</a>
+            }
+            <button type="submit" class="admin-search-btn">SEARCH</button>
+        </div>
+    </form>
+
     @* @if (TempData["Success"] != null)
     {
         <div class="alert-success">@TempData["Success"]</div>
@@ -72,8 +103,16 @@
                     <path d="M20 7h-9m4 4H9m-4 8h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2Z"/>
                 </svg>
             </div>
-            <p>No products yet.</p>
-            <a href="/Admin/Products/Create">Create your first product →</a>
+          @if (!string.IsNullOrWhiteSpace(searchQuery))
+            {
+                <p>No products matched "<strong>@searchQuery</strong>".</p>
+                <a href="/Admin/Products">Clear search →</a>
+            }
+            else
+            {
+                <p>No products yet.</p>
+                <a href="/Admin/Products/Create">Create your first product →</a>
+            }
         </div>
     }
     else
@@ -1000,6 +1039,83 @@
     }
     .pg-range { text-align: center; }
     .pg-nav { justify-content: center; }
+}
+/* ============================================================
+   ADMIN SEARCH BAR
+   ============================================================ */
+.admin-search-form {
+    margin: 0 0 16px;
+}
+.admin-search-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width:45%;
+    background: var(--white);
+    border: 1.5px solid var(--gray-200);
+    border-radius: 8px;
+    padding: 4px 4px 4px 12px;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.admin-search-wrap:focus-within {
+    border-color: var(--black);
+    box-shadow: 0 0 0 3px rgba(0,0,0,0.06);
+}
+.admin-search-icon {
+    color: var(--gray-400);
+    flex-shrink: 0;
+}
+.admin-search-input {
+    flex: 1;
+    border: none;
+    outline: none;
+    background: transparent;
+    font-size: 13px;
+    font-family: inherit;
+    color: var(--black);
+    padding: 9px 4px;
+    min-width: 0;
+}
+.admin-search-input::placeholder {
+    color: var(--gray-400);
+}
+.admin-search-clear {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--gray-100);
+    color: var(--gray-600);
+    text-decoration: none;
+    font-size: 18px;
+    line-height: 1;
+    flex-shrink: 0;
+    transition: all 0.15s;
+}
+.admin-search-clear:hover {
+    background: var(--black);
+    color: var(--white);
+}
+.admin-search-btn {
+    padding: 9px 18px;
+    background: var(--black);
+    color: var(--white);
+    border: none;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: opacity 0.15s;
+    flex-shrink: 0;
+}
+.admin-search-btn:hover { opacity: 0.85; }
+
+@@media (max-width: 480px) {
+    .admin-search-btn { padding: 9px 12px; font-size: 10px; }
 }
 </style>
 

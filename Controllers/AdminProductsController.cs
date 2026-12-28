@@ -25,21 +25,32 @@ public class AdminProductsController : Controller
     // INDEX
     // ============================================================
     [Route("")]
-    public async Task<IActionResult> Index(int page = 1)
+    public async Task<IActionResult> Index(int page = 1, string? q = null)
     {
-        const int pageSize = 15;                  // 10–15 recommended
+        const int pageSize = 15;
         if (page < 1) page = 1;
 
-        var query = _db.Products.AsNoTracking();  // read-only list, so no tracking overhead
+        var query = _db.Products.AsNoTracking();
+
+        // ---------- Search filter ----------
+        if (!string.IsNullOrWhiteSpace(q))
+        {
+            var term = q.Trim();
+            query = query.Where(p =>
+                p.Name.Contains(term) ||
+                (p.SKU != null && p.SKU.Contains(term)) ||
+                (p.Brand != null && p.Brand.Contains(term)) ||
+                (p.Category != null && p.Category.Name.Contains(term)));
+        }
 
         var totalCount = await query.CountAsync();
         var totalPages = Math.Max(1, (int)Math.Ceiling(totalCount / (double)pageSize));
-        if (page > totalPages) page = totalPages; // e.g. you deleted the last item on the last page
+        if (page > totalPages) page = totalPages;
 
         var products = await query
-            .Include(p => p.Category).AsNoTracking()
+            .Include(p => p.Category)
             .OrderByDescending(p => p.CreatedAt)
-            .ThenByDescending(p => p.ProductId)   // stable order, so products don't jump between pages
+            .ThenByDescending(p => p.ProductId)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .ToListAsync();
@@ -48,6 +59,7 @@ public class AdminProductsController : Controller
         ViewBag.PageSize = pageSize;
         ViewBag.TotalCount = totalCount;
         ViewBag.TotalPages = totalPages;
+        ViewBag.SearchQuery = q ?? "";
 
         return View("~/Views/Admin/Products/Index.cshtml", products);
     }
