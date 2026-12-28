@@ -340,7 +340,6 @@ body.nav-open .nav-overlay { display: block; }
 .product-count { color: black; }
 
 /* ================= PRODUCTS GRID ================= */
-.products-section { padding: var(--space-lg) 0 var(--space-xl); }
 .products-grid {
     display: grid;
     grid-template-columns: repeat(5, 1fr);
