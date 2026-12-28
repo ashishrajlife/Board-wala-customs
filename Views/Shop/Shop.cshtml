@@ -223,20 +223,36 @@
             }
             else
             {
-                <div class="products-grid">
+                            <div class="products-grid">
                     @foreach (var p in Model)
                     {
-                        <a href="/product/@p.ProductId" class="product-card">
+                        var isOutOfStock = p.Stock <= 0 || !p.IsActive;
+                        var isLowStock   = !isOutOfStock && p.Stock <= 10;
+
+                        <div class="product-card @(isOutOfStock ? "is-unavailable" : "")"
+                            data-href="@(isOutOfStock ? "" : "/product/" + p.ProductId)">
                             <div class="product-image">
-                                @if (p.SavePercent > 0 && p.SalePrice.HasValue && p.SalePrice.Value > 0)
+                                @if (isOutOfStock)
+                                {
+                                    <div class="ribbon ribbon-red">UNAVAILABLE</div>
+                                }
+                                else if (isLowStock)
+                                {
+                                    <div class="ribbon ribbon-orange">ONLY @p.Stock LEFT</div>
+                                }
+                                else if (p.SavePercent > 0 && p.SalePrice.HasValue && p.SalePrice.Value > 0)
                                 {
                                     <span class="save-badge">SAVE @p.SavePercent%</span>
                                 }
+
                                 @if (!string.IsNullOrWhiteSpace(p.Image1))
                                 {
                                     <img src="@p.Image1" alt="@p.Name" loading="lazy" />
                                 }
-                                <button class="quick-add" onclick="event.preventDefault();">ADD TO CART</button>
+                                @if (!isOutOfStock)
+                                {
+                                    <button class="quick-add" onclick="event.preventDefault();">ADD TO CART</button>
+                                }
                             </div>
                             <div class="product-info">
                                 <h3>@p.Name</h3>
@@ -251,8 +267,12 @@
                                         <span class="price-normal">Rs.@p.MRP.ToString("0")</span>
                                     }
                                 </div>
+                                @if (isLowStock)
+                                {
+                                    <p class="low-stock-text">Only @p.Stock left in stock!</p>
+                                }
                             </div>
-                        </a>
+                        </div>
                     }
                 </div>
 
@@ -700,6 +720,53 @@
         .toolbar-count { width: 100%; text-align: right; margin-left: 0; }
         .chip-check span { padding: 5px 10px; font-size: 11px; }
     }
+    /* ============================================================
+    STOCK BADGES + OUT-OF-STOCK CARD
+    ============================================================ */
+    .product-card .ribbon {
+        position: absolute;
+        top: 15px;
+        right: -35px;
+        width: 140px;
+        text-align: center;
+        transform: rotate(45deg);
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        padding: 5px 0;
+        z-index: 10;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+    }
+    .ribbon-orange { background-color: #ff6b00; color: #fff; }
+    .ribbon-red    { background-color: #e63946; color: #fff; }
+
+    .low-stock-text {
+        color: #ff6b00;
+        font-size: 11px;
+        font-weight: 700;
+        margin-top: 6px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    /* Out-of-stock card — grayscale, dimmed, unclickable */
+    .product-card.is-unavailable {
+        pointer-events: none;
+        user-select: none;
+        cursor: not-allowed;
+        filter: grayscale(100%);
+        opacity: 0.55;
+    }
+    .product-card.is-unavailable .product-image img {
+        opacity: 0.4;
+    }
+    .product-card.is-unavailable .product-info {
+        opacity: 0.6;
+    }
+    .product-card.is-unavailable .quick-add {
+        display: none;
+    }
 </style>
 
 <script>
@@ -799,6 +866,24 @@
                 open();
             }
             lastMobile = nowMobile;
+        });
+    })();
+</script>
+<script>
+    // ---------- Product card click (out-of-stock disabled) ----------
+    (function () {
+        document.querySelectorAll('.product-card').forEach(function (card) {
+            card.addEventListener('click', function (e) {
+                if (card.classList.contains('is-unavailable')) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    return;
+                }
+                // quick-add button par click ho to navigate na kare
+                if (e.target.closest('.quick-add')) return;
+                var href = card.dataset.href;
+                if (href) window.location.href = href;
+            });
         });
     })();
 </script>
