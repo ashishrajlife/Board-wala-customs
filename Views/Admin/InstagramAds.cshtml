@@ -1,0 +1,110 @@
+@model List<ValousWorld.Web.Models.Entities.InstagramAd>
+@{
+    ViewData["Title"] = "Instagram Ads";
+}
+
+<section class="admin-page container">
+    <div class="admin-header">
+        <div>
+            <h1>Instagram Ads</h1>
+            <p class="dashboard-welcome">Paste Instagram post or reel links. They show as a slider above the footer.</p>
+        </div>
+        <a href="/Admin/Dashboard" class="btn-outline">Back to Dashboard</a>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert-success">@TempData["Success"]</div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert-error">@TempData["Error"]</div>
+    }
+
+    <form method="post" action="/Admin/CreateInstagramAd" class="banner-config-card" enctype="multipart/form-data">
+        @Html.AntiForgeryToken()
+
+        <h3 style="margin-bottom:12px;font-size:14px;letter-spacing:1px;text-transform:uppercase;">
+            Add Instagram Link
+        </h3>
+        <input type="file" name="file" accept=".mp4,.webm,.jpg,.jpeg,.png,.webp" />
+        <div class="banner-link-grid" style="grid-template-columns:2fr 1fr;">
+            <div>
+                <label for="url">Instagram Post / Reel URL</label>
+                <input id="url" name="url" type="url" placeholder="https://www.instagram.com/reel/... or /p/..." required
+                       style="width:100%;padding:10px;border:1.5px solid #d9d9d9;font-size:13px;" />
+            </div>
+            <div>
+                <label for="type">Type (Optional — auto-detected)</label>
+                <select id="type" name="type" style="width:100%;padding:10px;border:1.5px solid #d9d9d9;font-size:13px;">
+                    <option value="">Auto detect</option>
+                    <option value="reel">Reel</option>
+                    <option value="post">Post</option>
+                </select>
+            </div>
+        </div>
+
+        <p class="banner-note">
+            <strong>How it works:</strong> Reels show a muted looping video with play/pause + mute controls.
+            Posts show an embedded Instagram frame. The slider auto-scrolls; hover pauses it and highlights the hovered tile.
+        </p>
+
+        <button type="submit" class="btn-primary">Add Instagram Ad</button>
+    </form>
+
+    <div class="banner-table-wrap">
+        <table class="banner-table">
+            <thead>
+                <tr>
+                    <th>Type</th>
+                    <th>URL</th>
+                    <th>Order</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr><td colspan="5" style="text-align:center;padding:40px;color:#888;">No Instagram ads yet.</td></tr>
+                }
+                @foreach (var a in Model)
+                {
+                    <tr>
+                        <td style="text-transform:uppercase;font-weight:700;font-size:11px;">@a.Type</td>
+                        <td style="font-size:12px;word-break:break-all;">
+                            <a href="@a.Url" target="_blank" rel="noopener" style="text-decoration:underline;">@a.Url</a>
+                        </td>
+                        <td>@a.DisplayOrder</td>
+                        <td>@(a.IsActive ? "Active" : "Hidden")</td>
+                        <td class="actions-cell">
+                            <form method="post" action="/Admin/ToggleInstagramAd" style="display:inline;">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@a.Id" />
+                                <button type="submit" class="btn-outline">@(a.IsActive ? "Hide" : "Show")</button>
+                            </form>
+                            <form method="post" action="/Admin/DeleteInstagramAd" style="display:inline;"
+                                  onsubmit="return confirm('Delete this Instagram ad?');">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@a.Id" />
+                                <button type="submit" class="btn-outline">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<style>
+    .banner-config-card { background:#fff; border:1px solid #000; padding:24px; margin-bottom:24px; }
+    .banner-config-card label { display:block; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.8px; margin-bottom:6px; }
+    .banner-link-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px; }
+    .banner-note { font-size:12px; color:#555; line-height:1.6; margin-bottom:16px; padding:10px 12px; background:#f7f7f7; border-left:3px solid #000; }
+    .banner-table-wrap { overflow-x:auto; border:1px solid #000; }
+    .banner-table { width:100%; border-collapse:collapse; font-size:13px; }
+    .banner-table th, .banner-table td { padding:12px; border-bottom:1px solid #e5e5e5; text-align:left; vertical-align:middle; }
+    .actions-cell { white-space:nowrap; display:flex; gap:8px; }
+    @@media (max-width:820px) { .banner-link-grid { grid-template-columns:1fr; } }
+</style>

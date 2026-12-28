@@ -248,6 +248,38 @@ namespace ValousWorld.Web.Migrations
                     b.ToTable("HomeBanners");
                 });
 
+            modelBuilder.Entity("ValousWorld.Web.Models.Entities.InstagramAd", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("Url")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DisplayOrder");
+
+                    b.HasIndex("IsActive");
+
+                    b.ToTable("InstagramAds");
+                });
+
             modelBuilder.Entity("ValousWorld.Web.Models.Entities.Order", b =>
                 {
                     b.Property<int>("OrderId")

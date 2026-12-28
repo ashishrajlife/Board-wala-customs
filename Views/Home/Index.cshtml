@@ -11,6 +11,7 @@
     int startItem   = totalCount == 0 ? 0 : (currentPage - 1) * pageSize + 1;
     int endItem     = Math.Min(currentPage * pageSize, totalCount);
     var heroBanners = (List<HomeBanner>)(ViewBag.HeroBanners ?? new List<HomeBanner>());
+    var instaAds = (List<InstagramAd>)(ViewBag.InstagramAds ?? new List<InstagramAd>());
 }
 
 @* ================= DYNAMIC HERO BANNER / SLIDER ================= *@
@@ -175,7 +176,10 @@ else
         }
     </div>
 </section>
-
+@if (instaAds.Any())
+{
+    <partial name="~/Views/Home/_InstaSlider.cshtml" model="instaAds" />
+}
 <div id="products-top"></div>
 
 <a href="https://wa.me/8349442756?text=Hello%20VALOUSWORLD!%20I%27d%20like%20to%20know%20more%20about%20your%20products.%20Could%20you%20please%20assist%20me%3F"
@@ -363,7 +367,7 @@ else
         .page-btn { min-width: 36px; height: 36px; padding: 0 10px; font-size: 12px; }
         .page-arrow { min-width: 64px; }
     }
-</style>
+    </style>
 
 <script>
     /* ============ HERO SLIDER with progress circle ============ */
@@ -456,8 +460,7 @@ else
         // Init
         activate(0);
     })();
-
-    /* ============ Filter bar sticky (unchanged) ============ */
+/* ============ Filter bar sticky (unchanged) ============ */
     (function () {
         const filterBar = document.querySelector('.filter-bar');
         const header = document.querySelector('.site-header');

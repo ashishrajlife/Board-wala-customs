@@ -50,6 +50,13 @@ public class HomeController : Controller
             .OrderByDescending(b => b.Id)
             .ToListAsync();
 
+        ViewBag.InstagramAds = await _db.InstagramAds
+            .AsNoTracking()
+            .Where(a => a.IsActive)
+            .OrderBy(a => a.DisplayOrder)
+            .ThenByDescending(a => a.Id)
+            .ToListAsync();    
+
         return View("~/Views/Home/Index.cshtml", products);
     }
 

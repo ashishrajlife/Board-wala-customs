@@ -22,6 +22,7 @@ public class AppDbContext : DbContext
     public DbSet<WebhookEvent> WebhookEvents => Set<WebhookEvent>();
     public DbSet<Announcement> Announcements => Set<Announcement>();
     public DbSet<HomeBanner> HomeBanners => Set<HomeBanner>();
+    public DbSet<InstagramAd> InstagramAds => Set<InstagramAd>();
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Role>().HasIndex(r => r.RoleName).IsUnique();
@@ -163,6 +164,12 @@ public class AppDbContext : DbContext
             e.HasKey(b => b.Id);
             e.HasIndex(b => b.Position);
             e.HasIndex(b => b.IsActive);
+        });
+        modelBuilder.Entity<InstagramAd>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => x.DisplayOrder);
+            e.HasIndex(x => x.IsActive);
         });
     }
 }

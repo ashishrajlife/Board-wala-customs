@@ -20,6 +20,10 @@
     <!-- ============ EXISTING GRID ============ -->
     <div class="dashboard-grid">
         <div class="dash-card">
+            <h3>New Arrivals</h3>
+            <p class="dash-stat">@ViewBag.NewArrivals</p>
+        </div>
+        <div class="dash-card">
             <h3>Products</h3>
             <p class="dash-stat">@ViewBag.ProductCount</p>
             <a href="/Admin/Products" class="btn-outline">Manage →</a>
@@ -53,10 +57,11 @@
             <div class="dash-stat">🖼</div>
             <p>Upload / edit / delete hero banner images & videos.</p>
         </a>
-        <div class="dash-card">
-            <h3>New Arrivals</h3>
-            <p class="dash-stat">@ViewBag.NewArrivals</p>
-        </div>
+        <a href="/Admin/InstagramAds" class="dash-card">
+            <h3>Instagram Ads</h3>
+            <div class="dash-stat">📸</div>
+            <p>Manage Instagram reels & posts shown above the footer.</p>
+        </a>
     </div>
 </div>
 

@@ -208,4 +208,114 @@ public async Task<IActionResult> EditBanner(
         TempData["Success"] = "Banner removed.";
         return RedirectToAction(nameof(Banners));
     }
+
+    
+    // ================= INSTAGRAM ADS =================
+
+[HttpGet]
+public async Task<IActionResult> InstagramAds()
+{
+    var ads = await _db.InstagramAds
+        .AsNoTracking()
+        .OrderBy(a => a.DisplayOrder)
+        .ThenByDescending(a => a.Id)
+        .ToListAsync();
+
+    return View("~/Views/Admin/InstagramAds.cshtml", ads);
+}
+
+[HttpPost]
+[ValidateAntiForgeryToken]
+[RequestSizeLimit(104_857_600)]
+public async Task<IActionResult> CreateInstagramAd(string url, string? type, IFormFile? file,
+    [FromServices] IWebHostEnvironment env)
+{
+    if (string.IsNullOrWhiteSpace(url) ||
+        !Uri.TryCreate(url, UriKind.Absolute, out var uri) ||
+        !(uri.Host.Contains("instagram.com")))
+    {
+        TempData["Error"] = "Enter a valid Instagram link (instagram.com).";
+        return RedirectToAction(nameof(InstagramAds));
+    }
+
+    // Auto-detect type from URL: reels URLs contain "/reel/" or "/reels/"
+    var normalizedType = (type ?? "").ToLowerInvariant();
+    if (normalizedType != "reel" && normalizedType != "post")
+    {
+        normalizedType = url.Contains("/reel/", StringComparison.OrdinalIgnoreCase) ||
+                         url.Contains("/reels/", StringComparison.OrdinalIgnoreCase)
+                         ? "reel" : "post";
+    }
+
+    string? mediaUrl = null;
+    if (file != null && file.Length > 0)
+    {
+        var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
+        var isVideo = AllowedVideoExts.Contains(ext);
+        if (!isVideo && !AllowedImageExts.Contains(ext))
+        {
+            TempData["Error"] = "Only .jpg, .jpeg, .png, .webp, .mp4, .webm allowed.";
+            return RedirectToAction(nameof(InstagramAds));
+        }
+
+        var folder = Path.Combine(env.WebRootPath, "uploads", "instagram");
+        Directory.CreateDirectory(folder);
+        var name = $"{Guid.NewGuid():N}{ext}";
+        await using (var stream = System.IO.File.Create(Path.Combine(folder, name)))
+        {
+            await file.CopyToAsync(stream);
+        }
+        mediaUrl = $"/uploads/instagram/{name}";
+        normalizedType = isVideo ? "reel" : "post";
+    }
+
+    var nextOrder = (await _db.InstagramAds
+        .Select(a => (int?)a.DisplayOrder)
+        .MaxAsync() ?? 0) + 1;
+
+    _db.InstagramAds.Add(new InstagramAd
+    {
+        Url = url.Trim(),
+        MediaUrl = mediaUrl,
+        Type = normalizedType,
+        DisplayOrder = nextOrder,
+        IsActive = true
+    });
+
+    await _db.SaveChangesAsync();
+    TempData["Success"] = "Instagram ad added.";
+    return RedirectToAction(nameof(InstagramAds));
+}
+
+[HttpPost]
+[ValidateAntiForgeryToken]
+public async Task<IActionResult> DeleteInstagramAd(int id, [FromServices] IWebHostEnvironment env)
+{
+    var ad = await _db.InstagramAds.FindAsync(id);
+    if (ad == null) return NotFound();
+
+    if (ad.MediaUrl?.StartsWith("/uploads/instagram/") == true) 
+    {
+        var path = Path.Combine(env.WebRootPath, "uploads", "instagram", Path.GetFileName(ad.MediaUrl));
+        if (System.IO.File.Exists(path)) System.IO.File.Delete(path);
+    }
+
+    _db.InstagramAds.Remove(ad);
+    await _db.SaveChangesAsync();
+    TempData["Success"] = "Instagram ad removed.";
+    return RedirectToAction(nameof(InstagramAds));
+}
+
+[HttpPost]
+[ValidateAntiForgeryToken]
+public async Task<IActionResult> ToggleInstagramAd(int id)
+{
+    var ad = await _db.InstagramAds.FindAsync(id);
+    if (ad == null) return NotFound();
+
+    ad.IsActive = !ad.IsActive;
+    await _db.SaveChangesAsync();
+    TempData["Success"] = "Status updated.";
+    return RedirectToAction(nameof(InstagramAds));
+}
 }
