@@ -137,13 +137,14 @@
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="id" value="@b.Id" />
 
+                                
                                 <div class="edit-banner-row">
                                     <input type="file"
                                            name="file"
                                            accept=".jpg,.jpeg,.png,.webp,.mp4,.webm"
                                            style="font-size:15px;" />
 
-                                    @* <select name="categoryId" class="mini-select" style="font-size:11px;max-width:120px;">
+                                    <select name="categoryId" class="mini-select" style="font-size:11px;max-width:120px;">
                                         <option value="">Category…</option>
                                         @foreach (var c in categories)
                                         {
@@ -159,8 +160,8 @@
                                         }
                                     </select>
 
-                                    <button type="submit" class="btn-outline">Save</button> *@
-                                </div>
+                                    <button type="submit" class="btn-outline">Save</button> 
+                                </div> 
                             </form>
 
                             <form method="post"
