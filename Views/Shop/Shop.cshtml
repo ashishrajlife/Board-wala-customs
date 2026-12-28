@@ -9,6 +9,41 @@
     var selectedSort = ViewBag.SelectedSort as string ?? "featured";
     var query = ViewBag.SearchQuery as string ?? "";
     var total = (int)(ViewBag.TotalProducts ?? 0);
+
+    int currentPage = ViewBag.CurrentPage ?? 1;
+    int totalPages = ViewBag.TotalPages ?? 1;
+    int totalProducts = ViewBag.TotalProducts ?? 0;
+    int pageSize = (int)(ViewBag.PageSize ?? 24);
+
+    // Build URL preserving all query params except page
+    string PageUrl(int p)
+    {
+        var qs = Context.Request.Query
+            .Where(kv => !string.Equals(kv.Key, "page", StringComparison.OrdinalIgnoreCase))
+            .SelectMany(kv => kv.Value.Select(v => $"{Uri.EscapeDataString(kv.Key)}={Uri.EscapeDataString(v ?? "")}"))
+            .ToList();
+        qs.Add($"page={p}");
+        return "?" + string.Join("&", qs);
+    }
+
+    // 1 … 4 5 [6] 7 8 … 20   (-1 = ellipsis)
+    List<int> PageWindow()
+    {
+        var list = new List<int>();
+        if (totalPages <= 7)
+        {
+            for (var i = 1; i <= totalPages; i++) list.Add(i);
+            return list;
+        }
+        list.Add(1);
+        var start = Math.Max(2, currentPage - 1);
+        var end = Math.Min(totalPages - 1, currentPage + 1);
+        if (start > 2) list.Add(-1);
+        for (var i = start; i <= end; i++) list.Add(i);
+        if (end < totalPages - 1) list.Add(-1);
+        list.Add(totalPages);
+        return list;
+    }
 }
 
 <!-- ================= HERO (compact) ================= -->
@@ -36,7 +71,7 @@
 <section class="shop-section">
     <div class="container shop-layout">
 
-                <!-- ============ SIDEBAR: FILTERS ============ -->
+        <!-- ============ SIDEBAR: FILTERS ============ -->
         <aside class="shop-sidebar" id="shopSidebar">
             <div class="sidebar-header">
                 <h3>FILTERS</h3>
@@ -44,7 +79,6 @@
             </div>
 
             <form method="get" action="/shop" id="filterForm">
-                <!-- Search Query Carry forward -->
                 @if (!string.IsNullOrWhiteSpace(query))
                 {
                     <input type="hidden" name="q" value="@query" />
@@ -86,7 +120,7 @@
                     </div>
                 </div>
 
-                <!-- AVAILABILITY (In Stock) -->
+                <!-- AVAILABILITY -->
                 <div class="filter-group">
                     <h4>AVAILABILITY</h4>
                     @{ bool isInStockChecked = ViewBag.InStock == true; }
@@ -97,7 +131,6 @@
                 </div>
 
                 <!-- SIZES -->
-                            <!-- SIZES (Dynamic) -->
                 <div class="filter-group">
                     <h4>SIZE</h4>
                     <div class="filter-chips">
@@ -109,7 +142,6 @@
                         {
                             @foreach (var s in allSizes)
                             {
-                                // Check karo ki kya ye size pehle se select hai
                                 bool isChecked = selectedSizes.Contains(s, StringComparer.OrdinalIgnoreCase);
                                 <label class="chip-check">
                                     <input type="checkbox" name="sizes" value="@s" @(isChecked ? "checked" : "") />
@@ -124,7 +156,7 @@
                     </div>
                 </div>
 
-                <!-- COLORS (Dynamic) -->
+                <!-- COLORS -->
                 <div class="filter-group">
                     <h4>COLOR</h4>
                     <div class="filter-chips">
@@ -149,6 +181,7 @@
                         }
                     </div>
                 </div>
+
                 <!-- SORT BY -->
                 <div class="filter-group">
                     <h4>SORT BY</h4>
@@ -223,67 +256,70 @@
                         </a>
                     }
                 </div>
+
+                @if (totalPages > 1)
+                {
+                    <div class="shop-pagination-wrap">
+                        @* <span class="shop-pg-range">
+                            Showing <strong>@(((currentPage - 1) * pageSize) + 1)–@Math.Min(currentPage * pageSize, totalProducts)</strong> of <strong>@totalProducts</strong>
+                        </span> *@
+
+                        <nav class="shop-pg" aria-label="Shop pagination">
+                            @if (currentPage > 1)
+                            {
+                                <a href="@PageUrl(currentPage - 1)" class="shop-pg-btn" rel="prev" aria-label="Previous page">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                        <polyline points="15 18 9 12 15 6"/>
+                                    </svg>
+                                </a>
+                            }
+                            else
+                            {
+                                <span class="shop-pg-btn disabled" aria-disabled="true">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                        <polyline points="15 18 9 12 15 6"/>
+                                    </svg>
+                                </span>
+                            }
+
+                            @foreach (var p in PageWindow())
+                            {
+                                if (p == -1)
+                                {
+                                    <span class="shop-pg-gap">…</span>
+                                }
+                                else if (p == currentPage)
+                                {
+                                    <span class="shop-pg-btn current" aria-current="page">@p</span>
+                                }
+                                else
+                                {
+                                    <a href="@PageUrl(p)" class="shop-pg-btn" aria-label="Page @p">@p</a>
+                                }
+                            }
+
+                            @if (currentPage < totalPages)
+                            {
+                                <a href="@PageUrl(currentPage + 1)" class="shop-pg-btn" rel="next" aria-label="Next page">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                        <polyline points="9 18 15 12 9 6"/>
+                                    </svg>
+                                </a>
+                            }
+                            else
+                            {
+                                <span class="shop-pg-btn disabled" aria-disabled="true">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                        <polyline points="9 18 15 12 9 6"/>
+                                    </svg>
+                                </span>
+                            }
+                        </nav>
+                    </div>
+                }
             }
         </main>
     </div>
-
-@{
-    int currentPage = ViewBag.CurrentPage ?? 1;
-    int totalPages = ViewBag.TotalPages ?? 1;
-    int totalProducts = ViewBag.TotalProducts ?? 0;
-}
-@if (totalPages > 1)
-{
-    <nav class="pagination" aria-label="Shop pagination">
-        <!-- Previous -->
-        @if (currentPage > 1)
-        {
-            <a href="?page=@(currentPage - 1)@(Context.Request.QueryString.Value?.Replace("page=" + currentPage, ""))" class="page-btn page-arrow">« Prev</a>
-        }
-        else
-        {
-            <span class="page-btn page-arrow disabled">« Prev</span>
-        }
-
-        <!-- Page Numbers -->
-        @{
-            int showFrom = Math.Max(1, currentPage - 2);
-            int showTo = Math.Min(totalPages, currentPage + 2);
-            if (showFrom > 1)
-            {
-                <a href="?page=1@(Context.Request.QueryString.Value?.Replace("page=" + currentPage, ""))" class="page-btn">1</a>
-                if (showFrom > 2) { <span class="page-dots">…</span> }
-            }
-            for (int i = showFrom; i <= showTo; i++)
-            {
-                if (i == currentPage)
-                {
-                    <span class="page-btn active">@i</span>
-                }
-                else
-                {
-                    <a href="?page=@i@(Context.Request.QueryString.Value?.Replace("page=" + currentPage, ""))" class="page-btn">@i</a>
-                }
-            }
-            if (showTo < totalPages)
-            {
-                if (showTo < totalPages - 1) { <span class="page-dots">…</span> }
-                <a href="?page=@totalPages@(Context.Request.QueryString.Value?.Replace("page=" + currentPage, ""))" class="page-btn">@totalPages</a>
-            }
-        }
-
-        <!-- Next -->
-        @if (currentPage < totalPages)
-        {
-            <a href="?page=@(currentPage + 1)@(Context.Request.QueryString.Value?.Replace("page=" + currentPage, ""))" class="page-btn page-arrow">Next »</a>
-        }
-        else
-        {
-            <span class="page-btn page-arrow disabled">Next »</span>
-        }
-    </nav>
-}
-
 </section>
 
 <!-- ============ Backdrop for mobile drawer ============ -->
@@ -371,23 +407,22 @@
         color: var(--black);
     }
 
-    .filter-radio {
+    .filter-radio, .filter-checkbox {
         display: flex;
         align-items: center;
-        gap: 8px;
-        padding: 6px 0;
+        gap: 10px;
+        padding: 8px 0;
         font-size: 13px;
         color: var(--gray-800);
         cursor: pointer;
-        letter-spacing: 0.3px;
     }
-    .filter-radio:hover { color: var(--black); }
-    .filter-radio input[type=radio] {
-        width: 15px;
-        height: 15px;
+    .filter-radio input, .filter-checkbox input {
+        width: 16px;
+        height: 16px;
         accent-color: var(--black);
         cursor: pointer;
     }
+    .filter-radio:hover { color: var(--black); }
 
     .filter-price {
         display: flex;
@@ -519,10 +554,85 @@
         z-index: 400;
     }
     .sidebar-backdrop.open { display: block; }
-    .shop-main .pagination { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 36px; }
-    .shop-main .page-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 38px; height: 38px; padding: 0 12px; border: 1px solid #ddd; border-radius: 99px; background: #fff; color: #111; font-size: 13px; font-weight: 700; text-decoration: none; }
-    .shop-main .page-btn.active { background: #111; border-color: #111; color: #fff; }
-    .shop-main .page-btn.disabled { opacity: .4; }
+
+    /* ============================================================
+       SHOP PAGINATION — admin-style, right-bottom
+       ============================================================ */
+    .shop-pagination-wrap {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+        margin-top: 32px;
+        padding: 16px 0 0;
+        border-top: 1px solid var(--gray-200);
+    }
+
+    .shop-pg-range {
+        font-size: 12px;
+        color: var(--gray-600);
+        letter-spacing: 0.3px;
+    }
+    .shop-pg-range strong { color: var(--black); font-weight: 700; }
+
+    .shop-pg {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        flex-wrap: wrap;
+    }
+
+    .shop-pg-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 36px;
+        height: 36px;
+        padding: 0 8px;
+        border: 1.5px solid var(--gray-200);
+        background: var(--white);
+        color: var(--gray-800);
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 0.3px;
+        text-decoration: none;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: all 0.15s ease;
+        line-height: 1;
+    }
+    .shop-pg-btn:hover:not(.disabled):not(.current) {
+        border-color: var(--black);
+        background: var(--black);
+        color: var(--white);
+        transform: translateY(-1px);
+    }
+    .shop-pg-btn.current {
+        background: var(--black);
+        border-color: var(--black);
+        color: var(--white);
+        cursor: default;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+    }
+    .shop-pg-btn.disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
+        pointer-events: none;
+    }
+    .shop-pg-btn svg { display: block; }
+
+    .shop-pg-gap {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 36px;
+        height: 36px;
+        color: var(--gray-400);
+        font-weight: 700;
+        font-size: 13px;
+        user-select: none;
+    }
 
     /* ============================================================
        RESPONSIVE
@@ -539,11 +649,10 @@
     @@media (max-width: 768px) {
         .shop-layout { grid-template-columns: 1fr; gap: 0; }
 
-        /* Sidebar → drawer */
         .shop-sidebar {
             position: fixed;
             top: 0;
-            left: -100%;                       /* closed by default */
+            left: -100%;
             width: 82%;
             max-width: 340px;
             height: 100vh;
@@ -561,7 +670,6 @@
         .sidebar-header { display: flex; }
         .toolbar-btn { display: inline-flex; }
 
-        /* Sticky toolbar on mobile */
         .shop-toolbar {
             position: sticky;
             top: 0;
@@ -576,122 +684,122 @@
         .shop-hero { padding: 24px 0 14px; }
     }
 
+    @@media (max-width: 680px) {
+        .shop-pagination-wrap {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 10px;
+        }
+        .shop-pg-range { text-align: center; }
+        .shop-pg { justify-content: center; }
+    }
+
     @@media (max-width: 500px) {
-    .products-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
-    .shop-sidebar { width: 88%; padding: 16px; }
-    .toolbar-btn { flex: 1; justify-content: center; }
-    .toolbar-count { width: 100%; text-align: right; margin-left: 0; }
-    .chip-check span { padding: 5px 10px; font-size: 11px; }
-}
-.filter-radio, .filter-checkbox {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 8px 0;
-    font-size: 13px;
-    color: var(--gray-800);
-    cursor: pointer;
-}
-.filter-radio input, .filter-checkbox input {
-    width: 16px;
-    height: 16px;
-    accent-color: var(--black);
-    cursor: pointer;
-}
+        .products-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+        .shop-sidebar { width: 88%; padding: 16px; }
+        .toolbar-btn { flex: 1; justify-content: center; }
+        .toolbar-count { width: 100%; text-align: right; margin-left: 0; }
+        .chip-check span { padding: 5px 10px; font-size: 11px; }
+    }
 </style>
 
 <script>
-   // Mobile filter drawer
-(function () {
-    const sidebar = document.getElementById('shopSidebar');
-    const openBtn = document.getElementById('openFilters');
-    const closeBtn = document.getElementById('sidebarClose');
-    const backdrop = document.getElementById('sidebarBackdrop');
-    if (!sidebar || !openBtn) return;
+    // Mobile filter drawer
+    (function () {
+        const sidebar = document.getElementById('shopSidebar');
+        const openBtn = document.getElementById('openFilters');
+        const closeBtn = document.getElementById('sidebarClose');
+        const backdrop = document.getElementById('sidebarBackdrop');
+        if (!sidebar || !openBtn) return;
 
-    function isMobile() {
-        return window.matchMedia('(max-width: 768px)').matches;
-    }
-
-    function open() {
-        sidebar.classList.add('open');
-        if (backdrop) backdrop.classList.add('open');
-        document.body.style.overflow = 'hidden';
-    }
-
-    function close() {
-        sidebar.classList.remove('open');
-        if (backdrop) backdrop.classList.remove('open');
-        document.body.style.overflow = '';
-    }
-
-    openBtn.addEventListener('click', open);
-    if (closeBtn) closeBtn.addEventListener('click', close);
-    if (backdrop) backdrop.addEventListener('click', close);
-
-    document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && sidebar.classList.contains('open')) close();
-    });
-
-    // ---------- Auto-open decision ----------
-    // Don't auto-open if:
-    //   1) Search query present (?q=...)
-    //   2) Coming right after a filter form submit (skipAutoOpen flag)
-    //   3) Any filter is already applied in the URL
-    const urlParams = new URLSearchParams(window.location.search);
-const hasSearchQuery = urlParams.has('q') && urlParams.get('q').trim() !== '';
-const hasFilterParam =
-    urlParams.has('categoryId') ||
-    urlParams.has('minPrice') ||
-    urlParams.has('maxPrice') ||
-    urlParams.has('sizes') ||
-    urlParams.has('colors');
-
-const skipAutoOpen = sessionStorage.getItem('skipAutoOpen') === '1';
-sessionStorage.removeItem('skipAutoOpen');
-
-// ← YE ADD KARO: user ne shop se product pe jaake back kiya hai
-const comingBackFromProduct = sessionStorage.getItem('skipAutoOpenOnReturn') === '1';
-sessionStorage.removeItem('skipAutoOpenOnReturn');
-
-if (isMobile()
-    && !hasSearchQuery
-    && !hasFilterParam
-    && !skipAutoOpen
-    && !comingBackFromProduct) {
-    open();
-}
-
-// When user clicks a product card, remember to skip auto-open on return
-document.querySelectorAll('.product-card').forEach(card => {
-    card.addEventListener('click', () => {
-        if (isMobile()) {
-            sessionStorage.setItem('skipAutoOpenOnReturn', '1');
+        function isMobile() {
+            return window.matchMedia('(max-width: 768px)').matches;
         }
-    });
-});
 
-    // Set skipAutoOpen flag when filter form submits
-    const filterForm = document.getElementById('filterForm');
-    if (filterForm) {
-        filterForm.addEventListener('submit', () => {
-            if (isMobile()) {
-                sessionStorage.setItem('skipAutoOpen', '1');
-            }
+        function open() {
+            sidebar.classList.add('open');
+            if (backdrop) backdrop.classList.add('open');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function close() {
+            sidebar.classList.remove('open');
+            if (backdrop) backdrop.classList.remove('open');
+            document.body.style.overflow = '';
+        }
+
+        openBtn.addEventListener('click', open);
+        if (closeBtn) closeBtn.addEventListener('click', close);
+        if (backdrop) backdrop.addEventListener('click', close);
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && sidebar.classList.contains('open')) close();
         });
-    }
 
-    // Reopen when resizing from desktop → mobile ONLY if nothing applied
-    let lastMobile = isMobile();
-    window.addEventListener('resize', () => {
-        const nowMobile = isMobile();
-        if (nowMobile && !lastMobile
-            && !sidebar.classList.contains('open')
+        // ---------- Auto-open decision ----------
+        const urlParams = new URLSearchParams(window.location.search);
+        const hasSearchQuery = urlParams.has('q') && urlParams.get('q').trim() !== '';
+        const hasFilterParam =
+            urlParams.has('categoryId') ||
+            urlParams.has('minPrice') ||
+            urlParams.has('maxPrice') ||
+            urlParams.has('sizes') ||
+            urlParams.has('colors') ||
+            urlParams.has('page');        // ← pagination par auto-open nahi
+
+        const skipAutoOpen = sessionStorage.getItem('skipAutoOpen') === '1';
+        sessionStorage.removeItem('skipAutoOpen');
+
+        const comingBackFromProduct = sessionStorage.getItem('skipAutoOpenOnReturn') === '1';
+        sessionStorage.removeItem('skipAutoOpenOnReturn');
+
+        if (isMobile()
             && !hasSearchQuery
-            && !hasFilterParam) {
+            && !hasFilterParam
+            && !skipAutoOpen
+            && !comingBackFromProduct) {
             open();
         }
-        lastMobile = nowMobile;
-    });
-})();
+
+        // When user clicks a product card, remember to skip auto-open on return
+        document.querySelectorAll('.product-card').forEach(card => {
+            card.addEventListener('click', () => {
+                if (isMobile()) {
+                    sessionStorage.setItem('skipAutoOpenOnReturn', '1');
+                }
+            });
+        });
+
+        // Set skipAutoOpen flag when filter form submits
+        const filterForm = document.getElementById('filterForm');
+        if (filterForm) {
+            filterForm.addEventListener('submit', () => {
+                if (isMobile()) {
+                    sessionStorage.setItem('skipAutoOpen', '1');
+                }
+            });
+        }
+
+        // Pagination links par click karte waqt bhi skipAutoOpen set karo
+        document.querySelectorAll('.shop-pg-btn, .shop-pg a').forEach(link => {
+            link.addEventListener('click', () => {
+                if (isMobile()) {
+                    sessionStorage.setItem('skipAutoOpen', '1');
+                }
+            });
+        });
+
+        // Reopen when resizing from desktop → mobile ONLY if nothing applied
+        let lastMobile = isMobile();
+        window.addEventListener('resize', () => {
+            const nowMobile = isMobile();
+            if (nowMobile && !lastMobile
+                && !sidebar.classList.contains('open')
+                && !hasSearchQuery
+                && !hasFilterParam) {
+                open();
+            }
+            lastMobile = nowMobile;
+        });
+    })();
 </script>

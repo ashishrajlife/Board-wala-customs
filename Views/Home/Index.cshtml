@@ -81,20 +81,20 @@ else
     </section>
 }
 
-<div class="filter-bar">
+@* <div class="filter-bar">
     <div class="container filter-inner">
         <a href="/shop" class="filter-products-btn">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                 <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
             </svg>
-            FILTER PRODUCTS
+            ALL PRODUCTS
         </a>
-        @if (totalCount > 0)
+         @if (totalCount > 0)
         {
             <span class="product-count">SHOWING @startItem–@endItem OF @totalCount</span>
         }
     </div>
-</div>
+</div> *@
 
 <section class="products-section">
     <div class="container">
@@ -171,6 +171,7 @@ else
     .hero-slider {
         position: relative;
         width: 100%;
+        margin-bottom: 30px;
         height: 85vh;
         min-height: 400px;
         max-height: 700px;

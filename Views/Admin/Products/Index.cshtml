@@ -55,10 +55,10 @@
         </div>
     </div>
 
-    @if (TempData["Success"] != null)
+    @* @if (TempData["Success"] != null)
     {
         <div class="alert-success">@TempData["Success"]</div>
-    }
+    } *@
     @if (TempData["Error"] != null)
     {
         <div class="alert-error">@TempData["Error"]</div>
@@ -102,7 +102,7 @@
                         <th class="col-check">
                             <input type="checkbox" id="selectAll" aria-label="Select all" />
                         </th>
-                        <th class="col-sno">S.No</th>
+                        <th class="col-sno" style="color: white;">S.No</th>
                         <th class="col-img">Image</th>
                         <th class="col-name">Name</th>
                         <th class="col-hide-sm">Category</th>
@@ -224,53 +224,71 @@
                 }
                 </tbody>
             </table>
-        </div>
+       </div>
 
-        <!-- ============ PAGINATION ============ -->
+<!-- ============ PAGINATION (table ke right-bottom par) ============ -->
+<div class="table-footer">
+    @* <span class="pg-range">
+        Showing <strong>@rangeFrom–@rangeTo</strong> of <strong>@totalCount</strong>
+    </span> *@
+
+    @if (totalPages > 1)
+    {
         <nav class="pg" aria-label="Products pages">
-            <span class="pg-range">
-                Showing <strong>@rangeFrom–@rangeTo</strong> of <strong>@totalCount</strong>
-            </span>
+            <div class="pg-nav">
+                @if (page > 1)
+                {
+                    <a href="@PageUrl(page - 1)" class="pg-btn" rel="prev" aria-label="Previous page">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="15 18 9 12 15 6"/>
+                        </svg>
+                    </a>
+                }
+                else
+                {
+                    <span class="pg-btn disabled" aria-disabled="true">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="15 18 9 12 15 6"/>
+                        </svg>
+                    </span>
+                }
 
-            @if (totalPages > 1)
-            {
-                <div class="pg-nav">
-                    @if (page > 1)
+                @foreach (var p in PageWindow())
+                {
+                    if (p == -1)
                     {
-                        <a href="@PageUrl(page - 1)" class="pg-btn" rel="prev" aria-label="Previous page"><span class="pg-txt">Prev</span></a>
+                        <span class="pg-gap">…</span>
+                    }
+                    else if (p == page)
+                    {
+                        <span class="pg-btn current" aria-current="page">@p</span>
                     }
                     else
                     {
-                        <span class="pg-btn disabled" aria-disabled="true"><span class="pg-txt">Prev</span></span>
+                        <a href="@PageUrl(p)" class="pg-btn pg-num" aria-label="Page @p">@p</a>
                     }
+                }
 
-                    @foreach (var p in PageWindow())
-                    {
-                        if (p == -1)
-                        {
-                            <span class="pg-gap">…</span>
-                        }
-                        else if (p == page)
-                        {
-                            <span class="pg-btn current" aria-current="page">@p</span>
-                        }
-                        else
-                        {
-                            <a href="@PageUrl(p)" class="pg-btn pg-num" aria-label="Page @p">@p</a>
-                        }
-                    }
-
-                    @if (page < totalPages)
-                    {
-                        <a href="@PageUrl(page + 1)" class="pg-btn" rel="next" aria-label="Next page"><span class="pg-txt">Next</span></a>
-                    }
-                    else
-                    {
-                        <span class="pg-btn disabled" aria-disabled="true"><span class="pg-txt">Next</span></span>
-                    }
-                </div>
-            }
+                @if (page < totalPages)
+                {
+                    <a href="@PageUrl(page + 1)" class="pg-btn" rel="next" aria-label="Next page">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="9 18 15 12 9 6"/>
+                        </svg>
+                    </a>
+                }
+                else
+                {
+                    <span class="pg-btn disabled" aria-disabled="true">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="9 18 15 12 9 6"/>
+                        </svg>
+                    </span>
+                }
+            </div>
         </nav>
+    }
+</div>
 
         <!-- Hidden form for bulk delete -->
         <form method="post" action="/Admin/Products/BulkDelete" id="bulkDeleteForm" style="display:none;">
@@ -428,7 +446,7 @@
         accent-color: #1c1c1c;
         cursor: pointer;
     }
-    .admin-table .col-sno { width: 48px; font-weight: 600; color: white; }
+    .admin-table .col-sno { width: 48px; font-weight: 600; color: black; }
 
     .admin-table-wrap {
         width: 100%;
@@ -891,8 +909,98 @@
         .admin-header-actions { width: 100%; }
         .admin-header-actions a { flex: 1; justify-content: center; }
     }
-    a.pg-btn { text-decoration: none; }
-    .pg-btn.disabled { opacity: .4; cursor: not-allowed; pointer-events: none; }
+    /* ============================================================
+   TABLE FOOTER + PAGINATION (right-bottom aligned)
+   ============================================================ */
+.table-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-top: 16px;
+    padding: 0 2px;
+}
+
+.pg-range {
+    font-size: 12px;
+    color: var(--gray-600);
+    letter-spacing: 0.3px;
+}
+.pg-range strong { color: var(--black); font-weight: 700; }
+
+.pg {
+    margin: 0;
+    padding: 0;
+}
+.pg-nav {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+}
+
+.pg-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 34px;
+    height: 34px;
+    padding: 0 8px;
+    border: 1.5px solid var(--gray-200);
+    background: var(--white);
+    color: var(--gray-800);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    text-decoration: none;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    line-height: 1;
+}
+.pg-btn:hover:not(.disabled):not(.current) {
+    border-color: var(--black);
+    background: var(--black);
+    color: var(--white);
+    transform: translateY(-1px);
+}
+.pg-btn.current {
+    background: var(--black);
+    border-color: var(--black);
+    color: var(--white);
+    cursor: default;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+}
+.pg-btn.disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+.pg-btn svg { display: block; }
+
+.pg-gap {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 34px;
+    height: 34px;
+    color: var(--gray-400);
+    font-weight: 700;
+    font-size: 13px;
+    user-select: none;
+}
+
+/* Mobile: footer stack karein, pagination center */
+@@media (max-width: 680px) {
+    .table-footer {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+    }
+    .pg-range { text-align: center; }
+    .pg-nav { justify-content: center; }
+}
 </style>
 
 <script>
