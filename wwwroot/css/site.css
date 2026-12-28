@@ -513,8 +513,7 @@ body.nav-open .nav-overlay { display: block; }
 .site-footer {
     background: var(--black);
     color: var(--white);
-    padding: 15px;
-    margin-top: var(--space-xl);
+    padding: 25px;
     flex-shrink: 0;
 }
 .footer-grid {
