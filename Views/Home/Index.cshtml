@@ -343,7 +343,9 @@ else
     /* home: 2 rows x 5 columns (5 rows x 2 on phones) */
     .products-section .products-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(10px, 1.6vw, 22px); }
     @@media (max-width: 899px) { .products-section .products-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    .shop-all-wrap { display: flex; justify-content: center; margin-top: 36px; }
+    .shop-all-wrap { display: flex; align-items: center; gap: 18px; margin-top: 36px; }
+    .shop-all-wrap::before,
+    .shop-all-wrap::after { content: ""; flex: 1; height: 1px; background: #d1cec5; }
     .shop-all-btn { padding: 14px 46px; border: 1.5px solid #111; border-radius: 99px; background: #111; color: #fff; font-size: 12px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; text-decoration: none; transition: background .2s, color .2s; }
     .shop-all-btn:hover { background: #fff; color: #111; }
     </style>
