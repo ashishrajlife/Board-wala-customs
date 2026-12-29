@@ -154,19 +154,23 @@ else
 {
     <partial name="~/Views/Home/_InstaSlider.cshtml" model="instaAds" />
 }
-@foreach (var b in ViewBag.BottomBanners as List<HomeBanner> ?? new List<HomeBanner>())
+@{ var bottomBanners = ViewBag.BottomBanners as List<HomeBanner> ?? new List<HomeBanner>(); }
+@if (bottomBanners.Any())
 {
-    <div class="bottom-banner">
-        <a href="@b.LinkUrl">
-            @if (b.MediaType == "video")
-            {
-                <video src="@b.DesktopImage" autoplay muted loop playsinline></video>
-            }
-            else
-            {
-                <img src="@b.DesktopImage" alt="Valous World banner" loading="lazy" />
-            }
-        </a>
+    <div class="bottom-banner" id="bottomSlider">
+        @foreach (var b in bottomBanners)
+        {
+            <a class="bottom-slide" href="@b.LinkUrl">
+                @if (b.MediaType == "video")
+                {
+                    <video src="@b.DesktopImage" muted playsinline preload="metadata"></video>
+                }
+                else
+                {
+                    <img src="@b.DesktopImage" alt="Valous World banner" />
+                }
+            </a>
+        }
     </div>
 }
 <div id="products-top"></div>
@@ -412,9 +416,10 @@ else
     .product-card.is-unavailable .quick-add {
         display: none;
     }
-    .bottom-banner { display: flex; justify-content: center; margin-bottom: 5px;}
-    .bottom-banner a { display: block; max-width: 100%; }
-    .bottom-banner img, .bottom-banner video { display: block; width: auto; height: auto; max-width: 100%; }
+    .bottom-banner { position: relative; display: grid; width: 100%; line-height: 0; touch-action: pan-y; margin-bottom: 5px; }
+    .bottom-slide { grid-area: 1 / 1; align-self: center; opacity: 0; visibility: hidden; transition: opacity .7s ease, visibility .7s; }
+    .bottom-slide.is-active { opacity: 1; visibility: visible; }
+    .bottom-slide img, .bottom-slide video { display: block; width: 100%; height: auto; }
     .products-section .products-grid { display: flex; overflow-x: auto; gap: 16px; scroll-snap-type: x mandatory; scrollbar-width: none; }
     .products-section .products-grid::-webkit-scrollbar { display: none; }
     .products-section .products-grid > * { flex: 0 0 calc((100% - 48px) / 4); min-width: 0; scroll-snap-align: start; }
@@ -428,95 +433,87 @@ else
 
 <script>
     /* ============ HERO SLIDER with progress circle ============ */
-    (function () {
-        const slider = document.getElementById('heroSlider');
-        if (!slider) return;
+   (function () {
+    const IMAGE_MS = 7000, CIRC = 94.2;
 
-        const slides = Array.from(slider.querySelectorAll('.hero-slide'));
-        const dots   = Array.from(slider.querySelectorAll('.hero-dot'));
-        if (slides.length <= 1) return;
-
-        const SLIDE_MS = 6000;
-        const CIRC     = 2 * Math.PI * 15;  // r=15 → circumference ≈ 94.2
-        let current    = 0;
-        let timer      = null;
-        let startTs    = 0;
-        let rafId      = null;
-
-        function setProgressDot(index, fraction) {
-            const dot = dots[index];
-            if (!dot) return;
-            const ring = dot.querySelector('.hero-dot-progress');
-            if (!ring) return;
-            ring.style.strokeDashoffset = (CIRC * (1 - fraction)).toString();
+    function initSlider(root, slideSelector) {
+        if (!root) return;
+        const slides = [...root.querySelectorAll(slideSelector)];
+        const many = slides.length > 1;
+        let box = root.querySelector('.hero-dots');
+        if (!box && many) {
+            box = document.createElement('div');
+            box.className = 'hero-dots';
+            box.innerHTML = slides.map((_, i) =>
+                `<button type="button" class="hero-dot" aria-label="Go to slide ${i + 1}">
+                   <svg viewBox="0 0 36 36" width="36" height="36" fill="none" stroke-width="2.5">
+                     <circle cx="18" cy="18" r="15" stroke="rgba(255,255,255,.35)"/>
+                     <circle class="hero-dot-progress" cx="18" cy="18" r="15" stroke="#fff" stroke-dasharray="94.2" stroke-dashoffset="94.2" transform="rotate(-90 18 18)"/>
+                   </svg>
+                 </button>`).join('');
+            root.append(box);
         }
+        const dots = box ? [...box.querySelectorAll('.hero-dot')] : [];
+        let cur = 0, elapsed = 0, last = 0, visible = false, startX = null, swiped = false;
+        const video = () => slides[cur].querySelector('video');
 
-        function resetAllProgress() {
-            dots.forEach((_, i) => setProgressDot(i, 0));
+        function play() {
+            const v = video();
+            if (v && visible) v.play().catch(() => {});
         }
-
-        function activate(index) {
-            current = index;
-            slides.forEach((s, i) => s.classList.toggle('is-active', i === index));
-            dots.forEach((d, i) => d.classList.toggle('is-active', i === index));
-
-            // restart videos
-            slides.forEach((s, i) => {
+        function show(i) {
+            cur = (i + slides.length) % slides.length;
+            elapsed = 0;
+            slides.forEach((s, k) => {
+                s.classList.toggle('is-active', k === cur);
                 const v = s.querySelector('video');
-                if (!v) return;
-                if (i === index) {
-                    try { v.currentTime = 0; v.play().catch(() => {}); } catch {}
-                } else {
-                    try { v.pause(); } catch {}
-                }
+                if (v) { v.loop = !many; v.muted = true; v.pause(); }
             });
-
-            resetAllProgress();
-            startTs = performance.now();
-            tick();
+            dots.forEach((d, k) => {
+                d.classList.toggle('is-active', k === cur);
+                d.querySelector('.hero-dot-progress').style.strokeDashoffset = CIRC;
+            });
+            if (video()) video().currentTime = 0;
+            play();
         }
-
-        function tick() {
-            if (rafId) cancelAnimationFrame(rafId);
-            const elapsed = performance.now() - startTs;
-            const fraction = Math.min(1, elapsed / SLIDE_MS);
-            setProgressDot(current, fraction);
-
-            if (fraction >= 1) {
-                const next = (current + 1) % slides.length;
-                activate(next);
-            } else {
-                rafId = requestAnimationFrame(tick);
+        function tick(now) {
+            const dt = Math.min(now - (last || now), 100);
+            last = now;
+            if (many && visible) {
+                const v = video();
+                let p;
+                // video: wait till it ends. image (or blocked video): 7 sec
+                if (v && !v.error && (!v.paused || v.ended)) p = v.ended ? 1 : v.currentTime / (v.duration || Infinity);
+                else { elapsed += dt; p = elapsed / IMAGE_MS; }
+                if (dots[cur]) dots[cur].querySelector('.hero-dot-progress').style.strokeDashoffset = CIRC * (1 - Math.min(p, 1));
+                if (p >= 1) show(cur + 1);
             }
+            requestAnimationFrame(tick);
         }
 
-        function startAuto() {
-            stopAuto();
-            startTs = performance.now();
-            tick();
-        }
-
-        function stopAuto() {
-            if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
-            if (timer) { clearTimeout(timer); timer = null; }
-        }
-
-        dots.forEach((dot, i) => {
-            dot.addEventListener('click', () => {
-                stopAuto();
-                activate(i);
-            });
+        dots.forEach((d, i) => d.addEventListener('click', () => show(i)));
+        root.addEventListener('pointerdown', e => { startX = e.clientX; swiped = false; });
+        root.addEventListener('pointerup', e => {
+            if (startX !== null && many && Math.abs(e.clientX - startX) > 50) {
+                swiped = true;
+                show(cur + (e.clientX < startX ? 1 : -1));
+            }
+            startX = null;
         });
+        root.addEventListener('click', e => { if (swiped) { e.preventDefault(); swiped = false; } });
+        root.addEventListener('dragstart', e => e.preventDefault());
+        new IntersectionObserver(([e]) => {
+            visible = e.isIntersecting;
+            if (visible) play(); else if (video()) video().pause();
+        }, { threshold: .25 }).observe(root);
 
-        // Pause on hidden tab, resume on visible
-        document.addEventListener('visibilitychange', () => {
-            if (document.hidden) stopAuto();
-            else startAuto();
-        });
+        show(0);
+        requestAnimationFrame(tick);
+    }
 
-        // Init
-        activate(0);
-    })();
+    initSlider(document.getElementById('heroSlider'), '.hero-slide');
+    initSlider(document.getElementById('bottomSlider'), '.bottom-slide');
+})();
 /* ============ Filter bar sticky (unchanged) ============ */
     (function () {
         const filterBar = document.querySelector('.filter-bar');
