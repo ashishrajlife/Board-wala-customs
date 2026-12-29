@@ -154,6 +154,21 @@ else
 {
     <partial name="~/Views/Home/_InstaSlider.cshtml" model="instaAds" />
 }
+@foreach (var b in ViewBag.BottomBanners as List<HomeBanner> ?? new List<HomeBanner>())
+{
+    <div class="bottom-banner">
+        <a href="@b.LinkUrl">
+            @if (b.MediaType == "video")
+            {
+                <video src="@b.DesktopImage" autoplay muted loop playsinline></video>
+            }
+            else
+            {
+                <img src="@b.DesktopImage" alt="Valous World banner" loading="lazy" />
+            }
+        </a>
+    </div>
+}
 <div id="products-top"></div>
 
 <a href="https://wa.me/8349442756?text=Hello%20VALOUSWORLD!%20I%27d%20like%20to%20know%20more%20about%20your%20products.%20Could%20you%20please%20assist%20me%3F"
@@ -397,6 +412,18 @@ else
     .product-card.is-unavailable .quick-add {
         display: none;
     }
+    .bottom-banner { display: flex; justify-content: center; margin-bottom: 5px;}
+    .bottom-banner a { display: block; max-width: 100%; }
+    .bottom-banner img, .bottom-banner video { display: block; width: auto; height: auto; max-width: 100%; }
+    .products-section .products-grid { display: flex; overflow-x: auto; gap: 16px; scroll-snap-type: x mandatory; scrollbar-width: none; }
+    .products-section .products-grid::-webkit-scrollbar { display: none; }
+    .products-section .products-grid > * { flex: 0 0 calc((100% - 48px) / 4); min-width: 0; scroll-snap-align: start; }
+    @@media (max-width: 899px) { .products-section .products-grid > * { flex-basis: 42%; } }
+    @@media (max-width: 600px) { .products-section .products-grid > * { flex-basis: 72%; } }
+    .p-slider { position: relative; }
+    .p-arrow { position: absolute; top: 40%; z-index: 5; width: 42px; height: 42px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 4px 16px rgba(0,0,0,.2); font-size: 24px; cursor: pointer; }
+    .p-arrow.prev { left: 6px; }
+    .p-arrow.next { right: 6px; }
     </style>
 
 <script>
@@ -539,4 +566,21 @@ else
             });
         });
     })();
+</script>
+<script>
+document.querySelectorAll('.products-section .products-grid').forEach(grid => {
+    const wrap = document.createElement('div');
+    wrap.className = 'p-slider';
+    grid.before(wrap);
+    wrap.append(grid);
+    [['prev', '‹', -1], ['next', '›', 1]].forEach(([name, icon, dir]) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'p-arrow ' + name;
+        b.textContent = icon;
+        b.setAttribute('aria-label', name + ' products');
+        b.onclick = () => grid.scrollBy({ left: dir * grid.clientWidth * .85, behavior: 'smooth' });
+        wrap.append(b);
+    });
+});
 </script>

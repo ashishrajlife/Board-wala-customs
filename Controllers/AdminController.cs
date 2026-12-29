@@ -70,7 +70,8 @@ public async Task<IActionResult> CreateBanner(
     IFormFile file,
     [FromServices] IWebHostEnvironment env,
     int? categoryId,
-    int? productId)
+    int? productId,
+    string? position)
 {
     if (file == null || file.Length <= 0)
     {
@@ -102,15 +103,16 @@ public async Task<IActionResult> CreateBanner(
     // product selected → /product/{id}
     // only category → /category/{id}
     // neither → null (Explore button hidden)
-    string? linkUrl = null;
-    if (productId.HasValue && productId.Value > 0)
-        linkUrl = $"/product/{productId.Value}";
-    else if (categoryId.HasValue && categoryId.Value > 0)
-        linkUrl = $"/category/{categoryId.Value}";
+    // if only a product is selected, use that product's category
+    if (!(categoryId > 0) && productId > 0)
+        categoryId = await _db.Products.Where(p => p.ProductId == productId)
+            .Select(p => (int?)p.CategoryId).FirstOrDefaultAsync();
+
+    string? linkUrl = categoryId > 0 ? $"/shop?categoryId={categoryId}" : null;
 
     _db.HomeBanners.Add(new HomeBanner
     {
-        Position = "Hero",
+        Position = position == "Bottom" ? "Bottom" : "Hero",
         MediaType = isVideo ? "video" : "image",
         DesktopImage = $"/uploads/banners/{safeName}",
         ButtonText = linkUrl != null ? "Explore" : null,
@@ -173,11 +175,12 @@ public async Task<IActionResult> EditBanner(
     }
 
     // Update LinkUrl from dropdowns
-    string? linkUrl = null;
-    if (productId.HasValue && productId.Value > 0)
-        linkUrl = $"/product/{productId.Value}";
-    else if (categoryId.HasValue && categoryId.Value > 0)
-        linkUrl = $"/category/{categoryId.Value}";
+    // if only a product is selected, use that product's category
+    if (!(categoryId > 0) && productId > 0)
+        categoryId = await _db.Products.Where(p => p.ProductId == productId)
+            .Select(p => (int?)p.CategoryId).FirstOrDefaultAsync();
+
+    string? linkUrl = categoryId > 0 ? $"/shop?categoryId={categoryId}" : null;
 
     banner.LinkUrl = linkUrl;
     banner.ButtonText = linkUrl != null ? "Explore" : null;

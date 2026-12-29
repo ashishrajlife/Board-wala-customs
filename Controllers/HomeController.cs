@@ -6,7 +6,7 @@ namespace ValousWorld.Web.Controllers;
 
 public class HomeController : Controller
 {
-    private const int PageSize = 5; 
+    private const int PageSize = 25; 
 
     private readonly AppDbContext _db;
     public HomeController(AppDbContext db) => _db = db;
@@ -59,11 +59,14 @@ public class HomeController : Controller
         ViewBag.TotalProducts = await _db.Products
             .CountAsync(p => p.IsActive && p.Category.IsActive);
 
-            ViewBag.HeroBanners = await _db.HomeBanners
+           var banners = await _db.HomeBanners
             .AsNoTracking()
             .Where(b => b.IsActive)
             .OrderByDescending(b => b.Id)
             .ToListAsync();
+
+        ViewBag.HeroBanners = banners.Where(b => b.Position != "Bottom").ToList();
+        ViewBag.BottomBanners = banners.Where(b => b.Position == "Bottom").ToList();
 
         ViewBag.InstagramAds = await _db.InstagramAds
             .AsNoTracking()

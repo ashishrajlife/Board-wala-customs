@@ -80,7 +80,7 @@ namespace ValousWorld.Web.Migrations
 
                     b.HasIndex("UserId", "IsDefault");
 
-                    b.ToTable("Addresses");
+                    b.ToTable("Addresses", (string)null);
                 });
 
             modelBuilder.Entity("ValousWorld.Web.Models.Entities.Announcement", b =>
@@ -112,7 +112,7 @@ namespace ValousWorld.Web.Migrations
 
                     b.HasIndex("IsActive");
 
-                    b.ToTable("Announcements");
+                    b.ToTable("Announcements", (string)null);
                 });
 
             modelBuilder.Entity("ValousWorld.Web.Models.Entities.Cart", b =>
@@ -135,7 +135,7 @@ namespace ValousWorld.Web.Migrations
                     b.HasIndex("UserId")
                         .IsUnique();
 
-                    b.ToTable("Carts");
+                    b.ToTable("Carts", (string)null);
                 });
 
             modelBuilder.Entity("ValousWorld.Web.Models.Entities.CartItem", b =>
@@ -176,7 +176,7 @@ namespace ValousWorld.Web.Migrations
 
                     b.HasIndex("CartId", "ProductId", "Size", "Color");
 
-                    b.ToTable("CartItems");
+                    b.ToTable("CartItems", (string)null);
                 });
 
             modelBuilder.Entity("ValousWorld.Web.Models.Entities.Category", b =>
@@ -200,7 +200,7 @@ namespace ValousWorld.Web.Migrations
                     b.HasIndex("CategoryId")
                         .IsUnique();
 
-                    b.ToTable("Categories");
+                    b.ToTable("Categories", (string)null);
                 });
 
             modelBuilder.Entity("ValousWorld.Web.Models.Entities.HomeBanner", b =>
@@ -245,7 +245,7 @@ namespace ValousWorld.Web.Migrations
 
                     b.HasIndex("Position");
 
-                    b.ToTable("HomeBanners");
+                    b.ToTable("HomeBanners", (string)null);
                 });
 
             modelBuilder.Entity("ValousWorld.Web.Models.Entities.InstagramAd", b =>
@@ -277,7 +277,7 @@ namespace ValousWorld.Web.Migrations
 
                     b.HasIndex("IsActive");
 
-                    b.ToTable("InstagramAds");
+                    b.ToTable("InstagramAds", (string)null);
                 });
 
             modelBuilder.Entity("ValousWorld.Web.Models.Entities.Order", b =>
@@ -457,7 +457,7 @@ namespace ValousWorld.Web.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("Orders");
+                    b.ToTable("Orders", (string)null);
                 });
 
             modelBuilder.Entity("ValousWorld.Web.Models.Entities.OrderItem", b =>
@@ -507,7 +507,7 @@ namespace ValousWorld.Web.Migrations
 
                     b.HasIndex("ProductId");
 
-                    b.ToTable("OrderItems");
+                    b.ToTable("OrderItems", (string)null);
                 });
 
             modelBuilder.Entity("ValousWorld.Web.Models.Entities.OtpLog", b =>
@@ -549,7 +549,7 @@ namespace ValousWorld.Web.Migrations
 
                     b.HasIndex("Phone");
 
-                    b.ToTable("OtpLogs");
+                    b.ToTable("OtpLogs", (string)null);
                 });
 
             modelBuilder.Entity("ValousWorld.Web.Models.Entities.PaymentAttempt", b =>
@@ -602,7 +602,7 @@ namespace ValousWorld.Web.Migrations
 
                     b.HasIndex("RazorpayPaymentId");
 
-                    b.ToTable("PaymentAttempts");
+                    b.ToTable("PaymentAttempts", (string)null);
                 });
 
             modelBuilder.Entity("ValousWorld.Web.Models.Entities.Product", b =>
@@ -775,7 +775,7 @@ namespace ValousWorld.Web.Migrations
                     b.HasIndex("ProductId")
                         .IsUnique();
 
-                    b.ToTable("Products");
+                    b.ToTable("Products", (string)null);
                 });
 
             modelBuilder.Entity("ValousWorld.Web.Models.Entities.RefreshToken", b =>
@@ -804,7 +804,7 @@ namespace ValousWorld.Web.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("RefreshTokens");
+                    b.ToTable("RefreshTokens", (string)null);
                 });
 
             modelBuilder.Entity("ValousWorld.Web.Models.Entities.Role", b =>
@@ -822,7 +822,7 @@ namespace ValousWorld.Web.Migrations
                     b.HasIndex("RoleName")
                         .IsUnique();
 
-                    b.ToTable("Roles");
+                    b.ToTable("Roles", (string)null);
                 });
 
             modelBuilder.Entity("ValousWorld.Web.Models.Entities.User", b =>
@@ -868,7 +868,7 @@ namespace ValousWorld.Web.Migrations
 
                     b.HasIndex("RoleId");
 
-                    b.ToTable("Users");
+                    b.ToTable("Users", (string)null);
                 });
 
             modelBuilder.Entity("ValousWorld.Web.Models.Entities.WebhookEvent", b =>
@@ -921,7 +921,7 @@ namespace ValousWorld.Web.Migrations
                     b.HasIndex("EventId")
                         .IsUnique();
 
-                    b.ToTable("WebhookEvents");
+                    b.ToTable("WebhookEvents", (string)null);
                 });
 
             modelBuilder.Entity("ValousWorld.Web.Models.Entities.Address", b =>
